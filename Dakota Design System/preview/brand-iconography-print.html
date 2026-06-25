@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+/* ============================================================
+   Dakota Design System — colors & typography tokens
+   ============================================================ */
+
+/* ---- Fonts ----
+   Geist & Geist Mono served via Google Fonts as a stand-in.
+   Swap these @import lines for self-hosted @font-face if you
+   have the official Vercel Geist files. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* ---- Color: brand ---- */
+  --dk-blue:           #005496;   /* Dakota Blue — primary */
+  --dk-blue-hover:     #003F73;   /* darker hover/press */
+  --dk-blue-soft:      #E6EEF5;   /* tinted background for selected rows */
+
+  /* ---- Color: neutrals ---- */
+  --dk-white:          #FFFFFF;   /* surface 1 */
+  --dk-bg:             #F9F9F9;   /* surface 2 — sections, table heads, image plinth */
+  --dk-line:           #E5E5E5;   /* divider / border */
+  --dk-line-strong:    #CFCFCF;   /* heavier divider on disabled */
+
+  /* ---- Color: text & icons ---- */
+  --dk-ink:            #111111;   /* titles, key data */
+  --dk-text:           #333333;   /* body */
+  --dk-muted:          #8899A6;   /* secondary, captions, inactive icons */
+  --dk-disabled:       #B7C0C7;   /* disabled label */
+
+  /* ---- Color: semantic (sparing) ---- */
+  --dk-success:        #1F8A4C;
+  --dk-warning:        #B5651D;
+  --dk-error:          #B23A2E;
+
+  /* ---- Scrim ---- */
+  --dk-scrim:          rgba(17, 17, 17, 0.32);
+
+  /* ---- Type: families ---- */
+  --dk-font-sans:      'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --dk-font-mono:      'Geist Mono', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  /* ---- Type: weights ---- */
+  --dk-w-regular:      400;
+  --dk-w-medium:       500;
+  --dk-w-semibold:     600;
+  --dk-w-bold:         700;
+
+  /* ---- Type: sizes ---- */
+  --dk-fs-display:     40px;   /* hero numbers, big values */
+  --dk-fs-h1:          28px;
+  --dk-fs-h2:          22px;
+  --dk-fs-h3:          18px;
+  --dk-fs-body:        14px;
+  --dk-fs-small:       13px;
+  --dk-fs-tag:         11px;   /* uppercase section labels */
+  --dk-fs-code-lg:     20px;   /* big technical values */
+  --dk-fs-code:        13px;
+
+  /* ---- Type: line heights ---- */
+  --dk-lh-tight:       1.15;
+  --dk-lh-snug:        1.3;
+  --dk-lh-body:        1.5;
+
+  /* ---- Spacing ---- */
+  --dk-s-1: 4px;
+  --dk-s-2: 8px;
+  --dk-s-3: 12px;
+  --dk-s-4: 16px;
+  --dk-s-5: 24px;
+  --dk-s-6: 32px;
+  --dk-s-7: 48px;
+  --dk-s-8: 64px;
+
+  /* ---- Radii ---- */
+  --dk-radius:         4px;
+  --dk-radius-pill:    999px;
+
+  /* ---- Borders ---- */
+  --dk-border:         1px solid var(--dk-line);
+  --dk-border-active:  1px solid var(--dk-blue);
+
+  /* ---- Shadows (very subtle "float") ---- */
+  --dk-elev-1: 0 1px 2px rgba(17,17,17,0.04), 0 2px 8px rgba(17,17,17,0.04);
+  --dk-elev-2: 0 4px 16px rgba(17,17,17,0.06);
+
+  /* ---- Motion ---- */
+  --dk-ease: cubic-bezier(0.2, 0.0, 0.2, 1);
+  --dk-dur:  150ms;
+}
+
+/* ============================================================
+   Semantic / element-level rules
+   ============================================================ */
+
+.dk-h1, h1.dk {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-h1);
+  font-weight: var(--dk-w-semibold);
+  line-height: var(--dk-lh-tight);
+  letter-spacing: -0.01em;
+  color: var(--dk-ink);
+}
+.dk-h2, h2.dk {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-h2);
+  font-weight: var(--dk-w-semibold);
+  line-height: var(--dk-lh-snug);
+  color: var(--dk-ink);
+}
+.dk-h3, h3.dk {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-h3);
+  font-weight: var(--dk-w-semibold);
+  line-height: var(--dk-lh-snug);
+  color: var(--dk-ink);
+}
+.dk-body, p.dk {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-body);
+  font-weight: var(--dk-w-regular);
+  line-height: var(--dk-lh-body);
+  color: var(--dk-text);
+}
+.dk-small {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-small);
+  color: var(--dk-muted);
+}
+.dk-tag {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-tag);
+  font-weight: var(--dk-w-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dk-ink);
+}
+.dk-code, code.dk, .dk-mono {
+  font-family: var(--dk-font-mono);
+  font-size: var(--dk-fs-code);
+  font-weight: var(--dk-w-regular);
+  color: var(--dk-text);
+  letter-spacing: 0;
+}
+.dk-code-lg {
+  font-family: var(--dk-font-mono);
+  font-size: var(--dk-fs-code-lg);
+  font-weight: var(--dk-w-medium);
+  color: var(--dk-ink);
+}
+.dk-display {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-display);
+  font-weight: var(--dk-w-bold);
+  letter-spacing: -0.02em;
+  line-height: var(--dk-lh-tight);
+  color: var(--dk-ink);
+}
+.dk-label {
+  font-family: var(--dk-font-sans);
+  font-size: var(--dk-fs-small);
+  font-weight: var(--dk-w-medium);
+  color: var(--dk-muted);
+}
+
+/* Links */
+a.dk, .dk-link {
+  color: var(--dk-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  transition: color var(--dk-dur) var(--dk-ease);
+}
+a.dk:hover, .dk-link:hover { color: var(--dk-blue-hover); }
+
+</style><style>
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@page { size: A4 portrait; margin: 0; }
+html,body{margin:0;padding:0;background:#fff;font-family:var(--dk-font-sans);color:var(--dk-text)}
+.card{box-sizing:border-box;width:700px;max-width:100%;margin:0 auto;padding:40px 36px;background:#fff;display:flex;flex-direction:column;gap:24px}
+
+.section{display:flex;flex-direction:column;gap:10px}
+.section-label{
+  font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--dk-muted);
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:6px;
+  padding:14px 4px;
+  border:1px solid var(--dk-line);
+  border-radius:4px;
+  break-inside:avoid;
+}
+.cell{
+  aspect-ratio:1/1;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:3px;
+}
+.cell svg{width:20px;height:20px;display:block}
+
+.tone-default svg{color:#8899A6}
+.tone-active{background:#E6EEF5}
+.tone-active svg{color:#005496}
+.tone-onfill{background:#005496}
+.tone-onfill svg{color:#FFFFFF}
+
+.legend{
+  display:flex;gap:18px;align-items:center;
+  font-family:'Geist Mono',monospace;font-size:11px;color:var(--dk-muted);
+}
+.legend .dot{
+  width:14px;height:14px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:6px;
+}
+.legend .key{color:var(--dk-ink)}
+.meta-row{display:flex;justify-content:space-between;align-items:center}
+
+.print-head{
+  border-bottom:1px solid var(--dk-line);
+  padding-bottom:18px;
+  display:flex;align-items:baseline;justify-content:space-between;
+}
+.print-head .brand{
+  font-weight:700;font-size:18px;letter-spacing:0.04em;color:var(--dk-ink);
+}
+.print-head .sub{
+  font-size:13px;color:var(--dk-muted);
+}
+.print-head .doc{
+  font-family:'Geist Mono',monospace;font-size:11px;color:var(--dk-muted);
+}
+</style></head><body><div class="card">
+
+  <div class="print-head">
+    <div>
+      <div class="brand">DAKOTA</div>
+      <div class="sub">Design System · Iconography</div>
+    </div>
+    <div class="doc">stroke 1.5 · 24×24 · currentColor</div>
+  </div>
+
+  <div class="section">
+    <div class="meta-row">
+      <div class="section-label">Icon set · 24×24 · stroke 1.5 · round caps</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#F9F9F9;border:1px solid #E5E5E5"></span><span class="key">Default · #8899A6</span></span>
+      </div>
+    </div>
+    <div class="grid" id="g-default"></div>
+  </div>
+
+  <div class="section">
+    <div class="meta-row">
+      <div class="section-label">Color states</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#E6EEF5"></span><span class="key">Active · #005496</span></span>
+        <span><span class="dot" style="background:#005496"></span><span class="key">On primary fill · #FFFFFF</span></span>
+      </div>
+    </div>
+    <div class="grid" id="g-states" style="grid-template-columns:repeat(12,1fr)"></div>
+  </div>
+
+</div>
+
+<script>
+const ICONS = {
+  search:`<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.4" y2="16.4"/>`,
+  filter:`<polygon points="3 4 21 4 14 13 14 19 10 21 10 13 3 4" fill="none"/>`,
+  download:`<path d="M12 4v12"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/>`,
+  pdf:`<path d="M7 3h7l4 4v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/>`,
+  file:`<path d="M7 3h8l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v5h5"/>`,
+  print:`<path d="M6 9V3h12v6"/><path d="M6 18H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/>`,
+  copy:`<rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>`,
+  edit:`<path d="M14 4l6 6L9 21H3v-6z"/><path d="M14 4l3-3 6 6-3 3"/>`,
+  plus:`<line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/>`,
+  x:`<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>`,
+  check:`<polyline points="4 12 10 18 20 6"/>`,
+  link:`<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1-1"/>`,
+  externalLink:`<path d="M14 4h6v6"/><line x1="20" y1="4" x2="11" y2="13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>`,
+  globe:`<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>`,
+  bell:`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>`,
+  user:`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>`,
+  settings:`<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.5-2.4 1a7 7 0 0 0-2.1-1.2l-.4-2.5h-4l-.4 2.5a7 7 0 0 0-2.1 1.2l-2.4-1-2 3.5 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.5 2.4-1a7 7 0 0 0 2.1 1.2l.4 2.5h4l.4-2.5a7 7 0 0 0 2.1-1.2l2.4 1 2-3.5-2-1.6c.07-.4.1-.8.1-1.2z"/>`,
+  info:`<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7.5" x2="12" y2="8.5"/>`,
+  warning:`<path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="15"/><line x1="12" y1="17.5" x2="12" y2="18.5"/>`,
+  grid:`<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>`,
+  list:`<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="4" y1="6" x2="4" y2="6"/><line x1="4" y1="12" x2="4" y2="12"/><line x1="4" y1="18" x2="4" y2="18"/>`,
+  layers:`<polygon points="12 3 22 8 12 13 2 8"/><polyline points="2 14 12 19 22 14"/>`,
+  package:`<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/>`,
+  ruler:`<path d="M3 14l7-7 11 11-7 7z"/><path d="M7 10l2 2"/><path d="M10 7l2 2"/><path d="M13 4l2 2"/><path d="M4 13l2 2"/>`,
+  height:`<path d="M12 3v18"/><path d="M8 6l4-3 4 3"/><path d="M8 18l4 3 4-3"/>`,
+  diameter:`<circle cx="12" cy="12" r="8"/><line x1="6" y1="12" x2="18" y2="12"/>`,
+  weight:`<path d="M5 8h14l-1.5 12h-11z"/><circle cx="12" cy="5" r="2"/>`,
+  thermometer:`<path d="M10 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0z"/><circle cx="12" cy="17" r="1.2"/>`,
+  drop:`<path d="M12 3s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z"/>`,
+  chevronDown:`<polyline points="6 9 12 15 18 9"/>`,
+  chevronRight:`<polyline points="9 6 15 12 9 18"/>`,
+  arrowUp:`<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>`,
+  arrowDown:`<line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 19 19 12"/>`,
+  tag:`<path d="M3 12L12 3h8v8l-9 9z"/><circle cx="16" cy="8" r="1.2"/>`,
+  folder:`<path d="M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>`,
+};
+
+function buildSvg(body){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
+const defOrder = Object.keys(ICONS);
+const gD = document.getElementById('g-default');
+defOrder.forEach(name => {
+  const cell = document.createElement('div');
+  cell.className = 'cell tone-default';
+  cell.title = name;
+  cell.innerHTML = buildSvg(ICONS[name]);
+  gD.appendChild(cell);
+});
+
+const stateSet = ['search','filter','download','file','grid','list','plus','edit','copy','print','settings','bell'];
+const gS = document.getElementById('g-states');
+stateSet.forEach(name => {
+  const cell = document.createElement('div');
+  cell.className = 'cell tone-active';
+  cell.innerHTML = buildSvg(ICONS[name]);
+  gS.appendChild(cell);
+});
+stateSet.forEach(name => {
+  const cell = document.createElement('div');
+  cell.className = 'cell tone-onfill';
+  cell.innerHTML = buildSvg(ICONS[name]);
+  gS.appendChild(cell);
+});
+</script>
+
+<script>
+addEventListener('load', () => {
+  (async () => {
+    try { await document.fonts.ready; } catch (e) {}
+    const imgs = Array.from(document.images).filter((i) => !i.complete);
+    await Promise.race([
+      Promise.allSettled(imgs.map((i) => i.decode())),
+      new Promise((r) => setTimeout(r, 8000)),
+    ]);
+    setTimeout(() => window.print(), 500);
+  })();
+});
+</script>
+</body></html>

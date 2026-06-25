@@ -1,0 +1,80 @@
+<!-- @dsCard group="Components" name="Components · Library" subtitle="Button, Badge, ProductCard, SpecBlock from the bundle" viewport="700x420" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../colors_and_type.css">
+  <style>
+    html,body{margin:0;padding:0;background:#fff;font-family:var(--dk-font-sans);color:var(--dk-text)}
+    .card{box-sizing:border-box;width:700px;padding:28px 32px;display:flex;flex-direction:column;gap:22px}
+    .group-label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--dk-muted);margin-bottom:12px}
+    .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .block{display:flex;gap:14px;flex-wrap:wrap}
+  </style>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+  <script src="../_ds_bundle.js"></script>
+</head>
+<body>
+  <div class="card">
+    <div>
+      <div class="group-label">Buttons</div>
+      <div class="row" id="buttons"></div>
+    </div>
+    <div>
+      <div class="group-label">Badges &amp; chips</div>
+      <div class="row" id="badges"></div>
+    </div>
+    <div>
+      <div class="group-label">Spec blocks</div>
+      <div class="block" id="specs"></div>
+    </div>
+    <div>
+      <div class="group-label">Product card</div>
+      <div class="block" id="cards"></div>
+    </div>
+  </div>
+
+  <script>
+    const { Button, Badge, SpecBlock, ProductCard } = window.DakotaDesignSystem_019e30;
+    const h = React.createElement;
+
+    const RulerIcon = h('svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' },
+      h('path', { d: 'M3 14l7-7 11 11-7 7z' }), h('path', { d: 'M7 10l2 2' }), h('path', { d: 'M10 7l2 2' }), h('path', { d: 'M13 4l2 2' }), h('path', { d: 'M4 13l2 2' }));
+    const WeightIcon = h('svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' },
+      h('path', { d: 'M5 8h14l-1.5 12h-11z' }), h('circle', { cx: 12, cy: 5, r: 2 }));
+    const PlotArt = h('svg', { viewBox: '0 0 200 200', fill: 'none', width: 110, height: 110 },
+      h('circle', { cx: 100, cy: 100, r: 80, stroke: '#111', strokeWidth: 1.5 }),
+      h('circle', { cx: 100, cy: 100, r: 60, stroke: '#111', strokeWidth: 1.5 }),
+      h('circle', { cx: 100, cy: 100, r: 6, fill: '#111' }),
+      h('rect', { x: 98.25, y: 14, width: 3.5, height: 14, fill: '#111' }),
+      h('rect', { x: 98.25, y: 172, width: 3.5, height: 14, fill: '#111' }),
+      h('rect', { x: 14, y: 98.25, width: 14, height: 3.5, fill: '#111' }),
+      h('rect', { x: 172, y: 98.25, width: 14, height: 3.5, fill: '#111' }));
+
+    ReactDOM.createRoot(document.getElementById('buttons')).render(h(React.Fragment, null,
+      h(Button, { variant: 'primary' }, 'Guardar'),
+      h(Button, { variant: 'secondary' }, 'Cancelar'),
+      h(Button, { variant: 'ghost' }, 'Ver historial'),
+      h(Button, { variant: 'primary', disabled: true }, 'Sin permisos')
+    ));
+
+    ReactDOM.createRoot(document.getElementById('badges')).render(h(React.Fragment, null,
+      h(Badge, { tone: 'ink' }, 'PAVING'),
+      h(Badge, { tone: 'blue' }, 'BUILDING'),
+      h(Badge, { tone: 'soft' }, 'ACCESORIOS'),
+      h(Badge, { kind: 'chip' }, '[plots]'),
+      h(Badge, { kind: 'chip', tone: 'active' }, '[paving]')
+    ));
+
+    ReactDOM.createRoot(document.getElementById('specs')).render(h(React.Fragment, null,
+      h(SpecBlock, { icon: RulerIcon, label: 'Altura', value: '18–36 mm' }),
+      h(SpecBlock, { icon: WeightIcon, label: 'Carga', value: '800 Kg' })
+    ));
+
+    ReactDOM.createRoot(document.getElementById('cards')).render(
+      h(ProductCard, { category: 'PAVING', title: 'Arkimede® 18', variant: '2 mm', reference: 'TER09-1145/4A2M', image: PlotArt })
+    );
+  </script>
+</body>
+</html>

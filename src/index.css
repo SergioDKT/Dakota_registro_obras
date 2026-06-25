@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────
+   Dakota Design System — Tokens oficiales
+   Fuente: Dakota Design System / colors_and_type.css
+   ───────────────────────────────────────────────────────────────── */
+@theme {
+  /* Tipografía */
+  --font-sans: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-mono: 'Geist Mono', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Color: marca */
+  --color-primary:       #005496;
+  --color-primary-hover: #003F73;
+  --color-primary-light: #E6EEF5;
+
+  /* Color: superficies */
+  --color-surface: #FFFFFF;
+  --color-bg:      #F9F9F9;
+
+  /* Color: bordes */
+  --color-border:        #E5E5E5;
+  --color-border-active: #005496;
+  --color-border-strong: #CFCFCF;
+
+  /* Color: texto */
+  --color-text:           #111111;
+  --color-text-secondary: #333333;
+  --color-muted:          #8899A6;
+  --color-disabled:       #B7C0C7;
+
+  /* Color: semánticos */
+  --color-success:    #1F8A4C;
+  --color-success-bg: #F0FDF4;
+  --color-warning:    #B5651D;
+  --color-warning-bg: #FFF8F0;
+  --color-error:      #B23A2E;
+  --color-error-bg:   #FDF3F2;
+  --color-info:       #005496;
+  --color-info-bg:    #E6EEF5;
+
+  /* Scrim */
+  --color-scrim: rgba(17, 17, 17, 0.32);
+
+  /* Radio — 4 px en todo, pill para badges/pills */
+  --radius-sm:   4px;
+  --radius-md:   4px;
+  --radius-lg:   4px;
+  --radius-xl:   4px;
+  --radius-full: 999px;
+
+  /* Sombras */
+  --shadow-card: 0 1px 2px rgba(17,17,17,.04), 0 2px 8px rgba(17,17,17,.04);
+  --shadow-sm:   0 1px 2px rgba(17,17,17,.04), 0 2px 8px rgba(17,17,17,.04);
+  --shadow-md:   0 4px 16px rgba(17,17,17,.06);
+  --shadow-lg:   0 4px 16px rgba(17,17,17,.06);
+  --shadow-modal:0 4px 16px rgba(17,17,17,.06);
+
+  /* Transición */
+  --ease-dk: cubic-bezier(0.2, 0.0, 0.2, 1);
+  --dur-dk:  150ms;
+  --transition-fast: 150ms cubic-bezier(0.2, 0.0, 0.2, 1);
+  --transition-base: 150ms cubic-bezier(0.2, 0.0, 0.2, 1);
+
+  /* Espaciado Dakota */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Tamaños tipográficos */
+  --fs-display: 40px;
+  --fs-h1:      28px;
+  --fs-h2:      22px;
+  --fs-h3:      18px;
+  --fs-body:    14px;
+  --fs-small:   13px;
+  --fs-tag:     11px;
+}
+
+/* ── Reset y base ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Foco visible — Dakota: 2 px solid #005496, offset 2 px ── */
+:focus-visible {
+  outline: 2px solid #005496;
+  outline-offset: 2px;
+}
+
+/* ── Scrollbar sutil ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }

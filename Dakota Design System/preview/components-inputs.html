@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- @dsCard group="Components" name="Components · Inputs" subtitle="Form fields + states" viewport="700x260" --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../colors_and_type.css"><style>
+html,body{margin:0;padding:0;background:#fff;font-family:var(--dk-font-sans);color:var(--dk-text)}
+.card{box-sizing:border-box;width:700px;padding:28px 32px;background:#fff;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.lbl{font-size:11px;color:#8899A6;text-transform:uppercase;letter-spacing:0.06em;font-weight:500}
+.input{padding:10px 12px;border:1px solid #E5E5E5;border-radius:4px;font-family:inherit;font-size:14px;color:#111;background:#fff;outline:none}
+.input.focused{border-color:#005496;box-shadow:0 0 0 2px rgba(0,84,150,0.12)}
+.input.error{border-color:#B23A2E}
+.help{font-size:12px;color:#8899A6}
+.help.err{color:#B23A2E}
+.row{display:flex;gap:14px}
+.row .field{flex:1}
+.input-disabled{padding:10px 12px;border:1px solid #E5E5E5;border-radius:4px;background:#F9F9F9;color:#B7C0C7;font-size:14px}
+</style></head><body><div class="card">
+  <div class="row">
+    <div class="field">
+      <div class="lbl">Referencia</div>
+      <input class="input focused" value="TER09-1145/4A2M" />
+      <div class="help">Formato libre · monoespaciada.</div>
+    </div>
+    <div class="field">
+      <div class="lbl">Ficha técnica</div>
+      <input class="input" value="FT10002" />
+      <div class="help">FT##### + versión.</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <div class="lbl">Carga (Kg)</div>
+      <input class="input error" value="abc" />
+      <div class="help err">Debe ser numérico.</div>
+    </div>
+    <div class="field">
+      <div class="lbl">Estado · solo lectura</div>
+      <div class="input-disabled">Publicado</div>
+    </div>
+  </div>
+</div></body></html>

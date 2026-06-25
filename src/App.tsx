@@ -1,0 +1,58 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider, useAuth } from './hooks/useAuth'
+import { LoginPage } from './pages/LoginPage'
+import { ObrasListPage } from './pages/ObrasListPage'
+import { NuevaObraPage } from './pages/NuevaObraPage'
+import { DetalleObraPage } from './pages/DetalleObraPage'
+import { AdminPage } from './pages/AdminPage'
+import { PageSpinner } from './components/ui/Spinner'
+import { DakotaLogo } from './components/ui/Logo'
+import { ShieldOff } from 'lucide-react'
+
+function UnauthorizedPage() {
+  return (
+    <div className="min-h-svh bg-[var(--color-bg)] flex flex-col items-center justify-center px-4 gap-8">
+      <DakotaLogo className="h-7 w-auto" />
+      <div className="flex flex-col items-center gap-3 text-center max-w-xs">
+        <div className="h-12 w-12 rounded-full bg-[var(--color-error-bg)] flex items-center justify-center">
+          <ShieldOff className="h-6 w-6 text-[var(--color-error)]" strokeWidth={1.5} />
+        </div>
+        <h1 className="text-[15px] font-semibold text-[var(--color-text)]">Sin autorización</h1>
+        <p className="text-[13px] text-[var(--color-muted)] leading-relaxed">
+          Tu cuenta no está dada de alta en el sistema. Contacta con el administrador para solicitar acceso.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { session, loading, unauthorized } = useAuth()
+  if (loading) return <PageSpinner />
+  if (unauthorized) return <UnauthorizedPage />
+  if (!session) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/obras" element={<RequireAuth><ObrasListPage /></RequireAuth>} />
+      <Route path="/obras/nueva" element={<RequireAuth><NuevaObraPage /></RequireAuth>} />
+      <Route path="/obras/:id" element={<RequireAuth><DetalleObraPage /></RequireAuth>} />
+      <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+      <Route path="*" element={<Navigate to="/obras" replace />} />
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!-- @dsCard group="Brand" name="Brand · Iconography" subtitle="One stroke, one default tone, two color states" viewport="700x360" --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../colors_and_type.css"><style>
+html,body{margin:0;padding:0;background:#fff;font-family:var(--dk-font-sans);color:var(--dk-text)}
+.card{box-sizing:border-box;width:700px;padding:24px 28px;background:#fff;display:flex;flex-direction:column;gap:16px}
+
+.section{display:flex;flex-direction:column;gap:10px}
+.section-label{
+  font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--dk-muted);
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(12,1fr);
+  gap:6px;
+  padding:14px 4px;
+  border:1px solid var(--dk-line);
+  border-radius:4px;
+}
+.cell{
+  aspect-ratio:1/1;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:3px;
+}
+.cell svg{width:20px;height:20px;display:block}
+
+.tone-default svg{color:#8899A6}
+.tone-active{background:#E6EEF5}
+.tone-active svg{color:#005496}
+.tone-onfill{background:#005496}
+.tone-onfill svg{color:#FFFFFF}
+
+.legend{
+  display:flex;gap:18px;align-items:center;
+  font-family:'Geist Mono',monospace;font-size:11px;color:var(--dk-muted);
+}
+.legend .dot{
+  width:14px;height:14px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:6px;
+}
+.legend .key{color:var(--dk-ink)}
+.meta-row{display:flex;justify-content:space-between;align-items:center}
+</style></head><body><div class="card">
+
+  <div class="section">
+    <div class="meta-row">
+      <div class="section-label">Icon set · 24×24 · stroke 1.5 · round caps</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#F9F9F9;border:1px solid #E5E5E5"></span><span class="key">Default · #8899A6</span></span>
+      </div>
+    </div>
+    <div class="grid" id="g-default"></div>
+  </div>
+
+  <div class="section">
+    <div class="meta-row">
+      <div class="section-label">Color states</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#E6EEF5"></span><span class="key">Active · #005496</span></span>
+        <span><span class="dot" style="background:#005496"></span><span class="key">On primary fill · #FFFFFF</span></span>
+      </div>
+    </div>
+    <div class="grid" id="g-states" style="grid-template-columns:repeat(12,1fr)"></div>
+  </div>
+
+</div>
+
+<script>
+const ICONS = {
+  search:`<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.4" y2="16.4"/>`,
+  filter:`<polygon points="3 4 21 4 14 13 14 19 10 21 10 13 3 4" fill="none"/>`,
+  download:`<path d="M12 4v12"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/>`,
+  pdf:`<path d="M7 3h7l4 4v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/>`,
+  file:`<path d="M7 3h8l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v5h5"/>`,
+  print:`<path d="M6 9V3h12v6"/><path d="M6 18H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/>`,
+  copy:`<rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>`,
+  edit:`<path d="M14 4l6 6L9 21H3v-6z"/><path d="M14 4l3-3 6 6-3 3"/>`,
+  plus:`<line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/>`,
+  x:`<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>`,
+  check:`<polyline points="4 12 10 18 20 6"/>`,
+  link:`<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1-1"/>`,
+  externalLink:`<path d="M14 4h6v6"/><line x1="20" y1="4" x2="11" y2="13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>`,
+  globe:`<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>`,
+  bell:`<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>`,
+  user:`<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>`,
+  settings:`<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.5-2.4 1a7 7 0 0 0-2.1-1.2l-.4-2.5h-4l-.4 2.5a7 7 0 0 0-2.1 1.2l-2.4-1-2 3.5 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.5 2.4-1a7 7 0 0 0 2.1 1.2l.4 2.5h4l.4-2.5a7 7 0 0 0 2.1-1.2l2.4 1 2-3.5-2-1.6c.07-.4.1-.8.1-1.2z"/>`,
+  info:`<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7.5" x2="12" y2="8.5"/>`,
+  warning:`<path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="15"/><line x1="12" y1="17.5" x2="12" y2="18.5"/>`,
+  grid:`<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>`,
+  list:`<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="4" y1="6" x2="4" y2="6"/><line x1="4" y1="12" x2="4" y2="12"/><line x1="4" y1="18" x2="4" y2="18"/>`,
+  layers:`<polygon points="12 3 22 8 12 13 2 8"/><polyline points="2 14 12 19 22 14"/>`,
+  package:`<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/>`,
+  ruler:`<path d="M3 14l7-7 11 11-7 7z"/><path d="M7 10l2 2"/><path d="M10 7l2 2"/><path d="M13 4l2 2"/><path d="M4 13l2 2"/>`,
+  height:`<path d="M12 3v18"/><path d="M8 6l4-3 4 3"/><path d="M8 18l4 3 4-3"/>`,
+  diameter:`<circle cx="12" cy="12" r="8"/><line x1="6" y1="12" x2="18" y2="12"/>`,
+  weight:`<path d="M5 8h14l-1.5 12h-11z"/><circle cx="12" cy="5" r="2"/>`,
+  thermometer:`<path d="M10 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0z"/><circle cx="12" cy="17" r="1.2"/>`,
+  drop:`<path d="M12 3s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z"/>`,
+  chevronDown:`<polyline points="6 9 12 15 18 9"/>`,
+  chevronRight:`<polyline points="9 6 15 12 9 18"/>`,
+  arrowUp:`<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>`,
+  arrowDown:`<line x1="12" y1="5" x2="12" y2="19"/><polyline points="5 12 12 19 19 12"/>`,
+  tag:`<path d="M3 12L12 3h8v8l-9 9z"/><circle cx="16" cy="8" r="1.2"/>`,
+  folder:`<path d="M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>`,
+};
+
+function buildSvg(body){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
+
+// Default-tone grid: every icon in muted grey, identical sizing
+const defOrder = Object.keys(ICONS);
+const gD = document.getElementById('g-default');
+defOrder.forEach(name => {
+  const cell = document.createElement('div');
+  cell.className = 'cell tone-default';
+  cell.title = name;
+  cell.innerHTML = buildSvg(ICONS[name]);
+  gD.appendChild(cell);
+});
+
+// States: a short representative row in each tone
+const stateSet = ['search','filter','download','file','grid','list','plus','edit','copy','print','settings','bell'];
+const gS = document.getElementById('g-states');
+// Row 1 — active (blue on tinted bg)
+stateSet.forEach(name => {
+  const cell = document.createElement('div');
+  cell.className = 'cell tone-active';
+  cell.innerHTML = buildSvg(ICONS[name]);
+  gS.appendChild(cell);
+});
+// Row 2 — on primary fill (white on blue)
+stateSet.forEach(name => {
+  const cell = document.createElement('div');
+  cell.className = 'cell tone-onfill';
+  cell.innerHTML = buildSvg(ICONS[name]);
+  gS.appendChild(cell);
+});
+</script>
+</body></html>

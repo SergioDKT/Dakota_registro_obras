@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- @dsCard group="Components" name="Components · Tabs & Breadcrumbs" subtitle="Section navigation patterns" viewport="700x140" --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../colors_and_type.css"><style>
+html,body{margin:0;padding:0;background:#fff;font-family:var(--dk-font-sans);color:var(--dk-text)}
+.card{box-sizing:border-box;width:700px;padding:24px 32px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.tabs{display:flex;border-bottom:1px solid #E5E5E5}
+.tab{padding:12px 20px;font-size:13px;font-weight:500;color:#8899A6;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:#333}
+.tab-active{color:#005496;border-bottom-color:#005496}
+.crumbs{display:flex;align-items:center;gap:6px;font-size:12px;color:#8899A6;padding-top:14px}
+.crumbs a{color:#005496;text-decoration:none}
+.crumbs .sep{color:#CFCFCF}
+.crumbs .now{color:#111;font-weight:500}
+.tab .count{font-family:'Geist Mono',monospace;font-size:11px;color:#8899A6;margin-left:6px}
+.tab-active .count{color:#005496}
+</style></head><body><div class="card">
+  <div class="tabs">
+    <div class="tab tab-active">Especificaciones <span class="count">12</span></div>
+    <div class="tab">Accesorios <span class="count">5</span></div>
+    <div class="tab">Manual <span class="count">8</span></div>
+    <div class="tab">Versiones <span class="count">3</span></div>
+  </div>
+  <div class="crumbs">
+    <a href="#">Catálogo</a><span class="sep">/</span>
+    <a href="#">Building</a><span class="sep">/</span>
+    <a href="#">Paving</a><span class="sep">/</span>
+    <span class="now">Arkimede® 18</span>
+  </div>
+</div></body></html>
