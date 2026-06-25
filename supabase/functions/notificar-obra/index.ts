@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!
-const APP_URL = Deno.env.get('APP_URL') ?? 'https://obras.dakotaceramica.com'
-const FROM_EMAIL = Deno.env.get('FROM_EMAIL') ?? 'obras@dakotaceramica.com'
+const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')!
+const APP_URL = Deno.env.get('APP_URL') ?? 'https://dakota-registro-obras.vercel.app'
+const FROM_EMAIL = Deno.env.get('FROM_EMAIL') ?? 'notificaciones@dakotaspain.com'
 
 interface ObraPayload {
   type: 'INSERT'
@@ -49,23 +49,19 @@ Deno.serve(async (req) => {
     .eq('codigo', record.provincia_codigo)
     .single()
 
-  // 3. Comerciales de la misma provincia (excluir el autor)
+  // 3. Destinatarios: administradores activos (excluir al autor si él mismo es admin)
   const { data: destinatarios } = await supabase
-    .from('comercial_provincias')
-    .select('comerciales(nombre, email, activo)')
-    .eq('provincia_codigo', record.provincia_codigo)
-    .neq('comercial_id', record.comercial_id)
+    .from('comerciales')
+    .select('nombre, email')
+    .eq('rol', 'admin')
+    .eq('activo', true)
+    .neq('id', record.comercial_id)
 
-  if (!destinatarios?.length) {
-    return new Response(JSON.stringify({ sent: 0, reason: 'no_recipients' }), { status: 200 })
-  }
-
-  const emails = destinatarios
-    .map((d: any) => d.comerciales)
-    .filter((c: any) => c?.activo && c?.email) as { nombre: string; email: string }[]
+  const emails = (destinatarios ?? [])
+    .filter((c: any) => c?.email) as { nombre: string; email: string }[]
 
   if (!emails.length) {
-    return new Response(JSON.stringify({ sent: 0, reason: 'no_active_recipients' }), { status: 200 })
+    return new Response(JSON.stringify({ sent: 0, reason: 'no_admin_recipients' }), { status: 200 })
   }
 
   const fechaVisita = record.fecha_visita
@@ -76,10 +72,10 @@ Deno.serve(async (req) => {
   const sends = await Promise.allSettled(
     emails.map(async ({ email, nombre }) => {
       const body = {
-        from: `Dakota Obras <${FROM_EMAIL}>`,
-        to: [email],
+        sender: { name: 'Dakota Obras', email: FROM_EMAIL },
+        to: [{ email, name: nombre }],
         subject: `Nueva prescripción registrada: ${record.nombre_obra}`,
-        html: `
+        htmlContent: `
 <!DOCTYPE html>
 <html lang="es">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -137,7 +133,7 @@ Deno.serve(async (req) => {
             </table>
 
             <p style="margin:0 0 20px;font-size:13px;color:#4A5568">
-              Hola ${nombre}, ${autor?.nombre ?? 'un comercial'} ha registrado una nueva prescripción en tu provincia. Accede a la app para ver todos los detalles.
+              Hola ${nombre}, ${autor?.nombre ?? 'un comercial'} ha registrado una nueva prescripción de obra. Accede a la app para ver todos los detalles.
             </p>
 
             <a href="${APP_URL}/obras/${record.id}"
@@ -150,7 +146,7 @@ Deno.serve(async (req) => {
         <tr>
           <td style="padding:16px 32px;background:#F5F7FA;border-top:1px solid #DDE1E9">
             <p style="margin:0;font-size:11px;color:#8E97A8">
-              Recibes este correo porque cubres la provincia de ${provincia?.nombre ?? record.provincia_codigo}.<br>
+              Recibes este correo porque eres administrador del Registro de Obras.<br>
               Dakota · Registro de Prescripciones de Obra
             </p>
           </td>
@@ -162,13 +158,17 @@ Deno.serve(async (req) => {
 </html>`,
       }
 
-      const res = await fetch('https://api.resend.com/emails', {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        headers: {
+          'api-key': BREVO_API_KEY,
+          'Content-Type': 'application/json',
+          'accept': 'application/json',
+        },
         body: JSON.stringify(body),
       })
 
-      if (!res.ok) throw new Error(`Resend error ${res.status}: ${await res.text()}`)
+      if (!res.ok) throw new Error(`Brevo error ${res.status}: ${await res.text()}`)
       return email
     })
   )
