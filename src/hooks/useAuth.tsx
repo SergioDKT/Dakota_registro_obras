@@ -50,13 +50,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function loadComercialData(userId: string, session: Session) {
-    const [comercialRes, provinciasRes] = await Promise.all([
-      supabase.from('comerciales').select('*').eq('id', userId).single(),
-      supabase
-        .from('comercial_provincias')
-        .select('provincia_codigo, provincias(codigo, nombre)')
-        .eq('comercial_id', userId),
-    ])
+    const comercialRes = await supabase.from('comerciales').select('*').eq('id', userId).single()
+    // El JOIN con provincias no se puede tipar con nuestro Database simplificado → cast explícito
+    type ProvRow = { provincia_codigo: string; provincias: { codigo: string; nombre: string } | null }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: provinciasRaw } = (await supabase
+      .from('comercial_provincias')
+      .select('provincia_codigo, provincias(codigo, nombre)')
+      .eq('comercial_id', userId)) as any as { data: ProvRow[] | null; error: unknown }
 
     // Si el usuario está autenticado pero no tiene fila en comerciales → no autorizado
     if (!comercialRes.data) {
@@ -72,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    let provincias = (provinciasRes.data ?? [])
-      .map((r: any) => r.provincias)
+    let provincias = (provinciasRaw ?? [])
+      .map((r: ProvRow) => r.provincias)
       .filter(Boolean) as { codigo: string; nombre: string }[]
 
     // En dev, si la cuenta no tiene provincias asignadas, carga todas como fallback

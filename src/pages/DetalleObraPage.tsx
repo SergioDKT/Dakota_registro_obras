@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, CheckCircle, Save, X, Trash2, AlertTriangle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
-import type { Obra, EstadoObra, EstadoRegistro } from '../types/database'
+import type { Obra, EstadoObra, EstadoRegistro, ObraUpdate } from '../types/database'
 import { formatDate } from '../lib/utils'
 import { Layout, PageHeader } from '../components/Layout'
 import { Select } from '../components/ui/Select'
@@ -64,7 +64,7 @@ export function DetalleObraPage() {
       .single()
 
     if (err) setError('No se encontró la obra.')
-    else setObra(data as ObraCompleta)
+    else setObra(data as unknown as ObraCompleta)
     setLoading(false)
   }, [id])
 
@@ -109,7 +109,7 @@ export function DetalleObraPage() {
   const saveEdit = async () => {
     if (!id) return
     setSaving(true)
-    const { error: err } = await supabase.from('obras').update(editForm).eq('id', id)
+    const { error: err } = await supabase.from('obras').update(editForm as ObraUpdate).eq('id', id)
     if (!err) {
       await fetchObra()
       setEditing(false)
@@ -327,7 +327,7 @@ export function DetalleObraPage() {
               <div className="space-y-2">
                 <p className="text-xs text-[var(--color-muted)]">Estado</p>
                 <div className="flex flex-wrap gap-1.5">
-                  <EstadoObraBadge estado={obra.estado_obra} />
+                  <EstadoObraBadge estado={obra.estado_obra as EstadoObra | null} />
                   <EstadoRegistroBadge estado={obra.estado_registro} />
                 </div>
               </div>

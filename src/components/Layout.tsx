@@ -140,7 +140,7 @@ export function EmptyState({
   description,
   action,
 }: {
-  icon?: React.ComponentType<{ className?: string }>
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>
   title: string
   description?: string
   action?: ReactNode

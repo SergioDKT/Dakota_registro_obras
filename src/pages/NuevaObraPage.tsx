@@ -82,10 +82,12 @@ export function NuevaObraPage() {
   }
 
   const checkDuplicates = useCallback(async (): Promise<DuplicateWarning | null> => {
-    const { data } = await supabase
+    type ObraRow = { nombre_obra: string; direccion: string | null; fecha_visita: string | null; comerciales: { nombre: string } | null }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data } = (await supabase
       .from('obras')
       .select('nombre_obra, direccion, fecha_visita, comerciales(nombre)')
-      .eq('provincia_codigo', form.provincia_codigo)
+      .eq('provincia_codigo', form.provincia_codigo)) as any as { data: ObraRow[] | null }
 
     if (!data) return null
 

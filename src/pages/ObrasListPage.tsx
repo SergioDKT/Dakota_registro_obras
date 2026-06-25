@@ -45,7 +45,7 @@ export function ObrasListPage() {
       if (err) {
         setError('No se pudieron cargar las obras. Inténtalo de nuevo.')
       } else {
-        setObras((data ?? []) as ObraConRelaciones[])
+        setObras((data ?? []) as unknown as ObraConRelaciones[])
       }
       setLoading(false)
     }

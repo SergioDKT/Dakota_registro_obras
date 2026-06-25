@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { MapPin, User, Calendar, ChevronRight } from 'lucide-react'
-import type { Obra } from '../types/database'
+import type { Obra, EstadoObra } from '../types/database'
 import { formatDate, truncate } from '../lib/utils'
 import { EstadoObraBadge } from './ui/Badge'
 import { cn } from '../lib/utils'
@@ -65,7 +65,7 @@ export function ObraCard({ obra, className }: ObraCardProps) {
         {/* Badges */}
         {obra.estado_obra && (
           <div className="flex flex-wrap gap-1.5 mt-3">
-            <EstadoObraBadge estado={obra.estado_obra} />
+            <EstadoObraBadge estado={obra.estado_obra as EstadoObra} />
           </div>
         )}
       </div>

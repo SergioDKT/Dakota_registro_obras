@@ -39,7 +39,7 @@ export function AdminPage() {
       supabase.from('provincias').select('*').order('nombre'),
     ]).then(([obrasRes, comRes, provRes]) => {
       if (!active) return
-      setObras((obrasRes.data ?? []) as ObraConRelaciones[])
+      setObras((obrasRes.data ?? []) as unknown as ObraConRelaciones[])
       setComercialesData(comRes.data ?? [])
       setAllProvincias(provRes.data ?? [])
       setLoading(false)

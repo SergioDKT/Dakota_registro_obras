@@ -19,7 +19,8 @@ export interface Database {
       provincias: {
         Row: { codigo: string; nombre: string }
         Insert: { codigo: string; nombre: string }
-        Update: Partial<{ codigo: string; nombre: string }>
+        Update: { codigo?: string; nombre?: string }
+        Relationships: []
       }
       comerciales: {
         Row: {
@@ -30,13 +31,27 @@ export interface Database {
           activo: boolean
           creado_en: string
         }
-        Insert: Omit<Database['public']['Tables']['comerciales']['Row'], 'id' | 'creado_en'>
-        Update: Partial<Database['public']['Tables']['comerciales']['Row']>
+        Insert: {
+          nombre: string
+          email: string
+          rol: RolComercial
+          activo: boolean
+        }
+        Update: {
+          id?: string
+          nombre?: string
+          email?: string
+          rol?: RolComercial
+          activo?: boolean
+          creado_en?: string
+        }
+        Relationships: []
       }
       comercial_provincias: {
         Row: { comercial_id: string; provincia_codigo: string }
         Insert: { comercial_id: string; provincia_codigo: string }
-        Update: never
+        Update: { comercial_id?: string; provincia_codigo?: string }
+        Relationships: []
       }
       obras: {
         Row: {
@@ -50,18 +65,60 @@ export interface Database {
           productos_prescritos: string | null
           plazo_ejecucion: string | null
           almacen_sugerido: string | null
-          fecha_visita: string | null      // date → string (ISO)
+          fecha_visita: string | null
           foto_url: string | null
           notas: string | null
-          estado_obra: string | null       // texto libre, sin constraint
-          estado_registro: EstadoRegistro  // activa | ganada | perdida, default 'activa'
+          estado_obra: string | null
+          estado_registro: EstadoRegistro
           comercial_id: string
           creado_en: string
           actualizado_en: string
         }
-        Insert: Omit<Database['public']['Tables']['obras']['Row'], 'id' | 'creado_en' | 'actualizado_en'>
-        Update: Partial<Database['public']['Tables']['obras']['Row']>
+        Insert: {
+          nombre_obra: string
+          jefe_obra?: string | null
+          direccion?: string | null
+          codigo_postal?: string | null
+          provincia_codigo: string
+          contacto?: string | null
+          productos_prescritos?: string | null
+          plazo_ejecucion?: string | null
+          almacen_sugerido?: string | null
+          fecha_visita?: string | null
+          foto_url?: string | null
+          notas?: string | null
+          estado_obra?: string | null
+          estado_registro?: EstadoRegistro
+          comercial_id: string
+        }
+        Update: {
+          id?: string
+          nombre_obra?: string
+          jefe_obra?: string | null
+          direccion?: string | null
+          codigo_postal?: string | null
+          provincia_codigo?: string
+          contacto?: string | null
+          productos_prescritos?: string | null
+          plazo_ejecucion?: string | null
+          almacen_sugerido?: string | null
+          fecha_visita?: string | null
+          foto_url?: string | null
+          notas?: string | null
+          estado_obra?: string | null
+          estado_registro?: EstadoRegistro
+          comercial_id?: string
+          creado_en?: string
+          actualizado_en?: string
+        }
+        Relationships: []
       }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
     }
   }
 }

@@ -1,13 +1,16 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
-import { LoginPage } from './pages/LoginPage'
-import { ObrasListPage } from './pages/ObrasListPage'
-import { NuevaObraPage } from './pages/NuevaObraPage'
-import { DetalleObraPage } from './pages/DetalleObraPage'
-import { AdminPage } from './pages/AdminPage'
 import { PageSpinner } from './components/ui/Spinner'
 import { DakotaLogo } from './components/ui/Logo'
 import { ShieldOff } from 'lucide-react'
+
+// Carga diferida de las páginas → cada ruta es un chunk independiente
+const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })))
+const ObrasListPage = lazy(() => import('./pages/ObrasListPage').then(m => ({ default: m.ObrasListPage })))
+const NuevaObraPage = lazy(() => import('./pages/NuevaObraPage').then(m => ({ default: m.NuevaObraPage })))
+const DetalleObraPage = lazy(() => import('./pages/DetalleObraPage').then(m => ({ default: m.DetalleObraPage })))
+const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })))
 
 function UnauthorizedPage() {
   return (
@@ -36,14 +39,16 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/obras" element={<RequireAuth><ObrasListPage /></RequireAuth>} />
-      <Route path="/obras/nueva" element={<RequireAuth><NuevaObraPage /></RequireAuth>} />
-      <Route path="/obras/:id" element={<RequireAuth><DetalleObraPage /></RequireAuth>} />
-      <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
-      <Route path="*" element={<Navigate to="/obras" replace />} />
-    </Routes>
+    <Suspense fallback={<PageSpinner />}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/obras" element={<RequireAuth><ObrasListPage /></RequireAuth>} />
+        <Route path="/obras/nueva" element={<RequireAuth><NuevaObraPage /></RequireAuth>} />
+        <Route path="/obras/:id" element={<RequireAuth><DetalleObraPage /></RequireAuth>} />
+        <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+        <Route path="*" element={<Navigate to="/obras" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 
