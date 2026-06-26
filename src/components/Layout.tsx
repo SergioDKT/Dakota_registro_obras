@@ -1,13 +1,24 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Building2, List, LogOut, Shield } from 'lucide-react'
+import { Building2, List, LogOut, Shield, X } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { DakotaLogo } from './ui/Logo'
 import { Button } from './ui/Button'
-import { cn } from '../lib/utils'
+import { cn, parseChangelog } from '../lib/utils'
+import changelogMd from '../../CHANGELOG.md?raw'
+
+const CHANGELOG = parseChangelog(changelogMd)
+const APP_VERSION = CHANGELOG[0]?.version ?? 'v0.0.1'
 
 export function Layout({ children }: { children: ReactNode }) {
   const { comercial, isAdmin, signOut } = useAuth()
+  const [showChangelog, setShowChangelog] = useState(false)
+  const [closingChangelog, setClosingChangelog] = useState(false)
+
+  const closeChangelog = () => {
+    setClosingChangelog(true)
+    setTimeout(() => { setShowChangelog(false); setClosingChangelog(false) }, 200)
+  }
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -77,6 +88,60 @@ export function Layout({ children }: { children: ReactNode }) {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-24 sm:pb-6">
         {children}
       </main>
+
+      {/* Footer */}
+      <footer className="hidden sm:flex items-center justify-center gap-2 py-4 text-[11px] text-[var(--color-muted)] border-t border-[var(--color-border)]">
+        <span>© {new Date().getFullYear()} Dakota Península Ibérica S.L.U.</span>
+        <span>·</span>
+        <button
+          onClick={() => setShowChangelog(true)}
+          className="hover:text-[var(--color-primary)] transition-colors underline underline-offset-2"
+        >
+          {APP_VERSION}
+        </button>
+      </footer>
+
+      {/* Overlay changelog */}
+      {showChangelog && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
+          onClick={closeChangelog}
+        >
+          <div
+            className={`bg-white rounded-[var(--radius-lg)] shadow-[var(--shadow-modal)] w-full max-w-md max-h-[80vh] flex flex-col ${closingChangelog ? 'changelog-close' : 'changelog-open'}`}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--color-border)]">
+              <h2 className="text-[15px] font-semibold text-[var(--color-text)]">Novedades</h2>
+              <button
+                onClick={closeChangelog}
+                className="text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-5 py-4 space-y-6">
+              {CHANGELOG.map(({ version, date, changes }) => (
+                <div key={version}>
+                  <div className="flex items-baseline gap-2 mb-2">
+                    <span className="text-[13px] font-semibold text-[var(--color-text)] font-mono">{version}</span>
+                    <span className="text-[11px] text-[var(--color-muted)]">{date}</span>
+                  </div>
+                  <ul className="space-y-1">
+                    {changes.map((c, i) => (
+                      <li key={i} className="flex gap-2 text-[13px] text-[var(--color-text-secondary)]">
+                        <span className="text-[var(--color-muted)] shrink-0">—</span>
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Navegación inferior móvil */}
       <nav

@@ -1,22 +1,16 @@
-import { useState, useCallback, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, AlertTriangle, Upload, X } from 'lucide-react'
+import { ArrowLeft, Upload, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import type { ObraInsert, EstadoObra } from '../types/database'
-import { provinciaDesdeCP, similarityScore } from '../lib/utils'
+import { provinciaDesdeCP, comprimirFoto } from '../lib/utils'
 import { Layout, PageHeader } from '../components/Layout'
 import { Input } from '../components/ui/Input'
 import { Select } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
 import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
-
-interface DuplicateWarning {
-  nombre_obra: string
-  comercial_nombre: string
-  fecha_visita: string | null
-}
 
 const ESTADO_OBRA_OPTS: { value: EstadoObra; label: string }[] = [
   { value: 'en_proyecto',  label: 'En proyecto' },
@@ -46,7 +40,6 @@ export function NuevaObraPage() {
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({})
-  const [duplicate, setDuplicate] = useState<DuplicateWarning | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -66,11 +59,12 @@ export function NuevaObraPage() {
     }
   }
 
-  const handleFoto = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setFoto(file)
-    setFotoPreview(URL.createObjectURL(file))
+    const compressed = await comprimirFoto(file)
+    setFoto(compressed)
+    setFotoPreview(URL.createObjectURL(compressed))
   }
 
   const validate = (): boolean => {
@@ -81,42 +75,9 @@ export function NuevaObraPage() {
     return Object.keys(errs).length === 0
   }
 
-  const checkDuplicates = useCallback(async (): Promise<DuplicateWarning | null> => {
-    type ObraRow = { nombre_obra: string; direccion: string | null; fecha_visita: string | null; comerciales: { nombre: string } | null }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data } = (await supabase
-      .from('obras')
-      .select('nombre_obra, direccion, fecha_visita, comerciales(nombre)')
-      .eq('provincia_codigo', form.provincia_codigo)) as any as { data: ObraRow[] | null }
-
-    if (!data) return null
-
-    for (const o of data) {
-      const nameSim = similarityScore(form.nombre_obra, o.nombre_obra)
-      const addrSim = form.direccion
-        ? similarityScore(form.direccion, o.direccion ?? '')
-        : 0
-
-      if (nameSim >= 0.75 || addrSim >= 0.75) {
-        return {
-          nombre_obra: o.nombre_obra,
-          comercial_nombre: (o.comerciales as any)?.nombre ?? 'Desconocido',
-          fecha_visita: o.fecha_visita,
-        }
-      }
-    }
-    return null
-  }, [form.nombre_obra, form.direccion, form.provincia_codigo])
-
-  const handleSubmit = async (e: FormEvent, force = false) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!validate()) return
-
-    if (!force) {
-      const dup = await checkDuplicates()
-      if (dup) { setDuplicate(dup); return }
-    }
-
     await save()
   }
 
@@ -128,8 +89,7 @@ export function NuevaObraPage() {
     let foto_url: string | null = null
 
     if (foto) {
-      const ext = foto.name.split('.').pop()
-      const path = `${comercial.id}/${Date.now()}.${ext}`
+      const path = `${comercial.id}/${Date.now()}.jpg`
       const { error: uploadErr } = await supabase.storage
         .from('fotos-obras')
         .upload(path, foto, { upsert: false })
@@ -187,38 +147,6 @@ export function NuevaObraPage() {
           </Button>
         }
       />
-
-      {/* Aviso de duplicado */}
-      {duplicate && (
-        <div className="mb-5 rounded-[var(--radius-md)] border border-amber-200 bg-[var(--color-warning-bg)] p-4">
-          <div className="flex gap-3">
-            <AlertTriangle className="h-5 w-5 text-[var(--color-warning)] shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-[var(--color-text)]">Posible duplicado detectado</p>
-              <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">
-                Esta obra ya fue registrada como <strong>"{duplicate.nombre_obra}"</strong> por{' '}
-                <strong>{duplicate.comercial_nombre}</strong>
-                {duplicate.fecha_visita && ` el ${new Date(duplicate.fecha_visita).toLocaleDateString('es-ES')}`}.
-              </p>
-              <div className="flex gap-2 mt-3">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setDuplicate(null)}
-                >
-                  Corregir datos
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={async (e) => { setDuplicate(null); await handleSubmit(e as any, true) }}
-                >
-                  Registrar de todas formas
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {saveError && (
         <div className="mb-5 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] border border-red-200 px-4 py-3 text-sm text-[var(--color-error)]">

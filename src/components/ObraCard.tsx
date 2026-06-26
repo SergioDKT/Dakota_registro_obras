@@ -1,22 +1,31 @@
 import { Link } from 'react-router-dom'
-import { MapPin, User, Calendar, ChevronRight } from 'lucide-react'
+import { MapPin, Calendar, ChevronRight } from 'lucide-react'
 import type { Obra, EstadoObra } from '../types/database'
 import { formatDate, truncate } from '../lib/utils'
-import { EstadoObraBadge } from './ui/Badge'
+import { EstadoObraIcon, ComercialBadge } from './ui/Badge'
 import { cn } from '../lib/utils'
 
 interface ObraCardProps {
-  obra: Obra & { comerciales?: { nombre: string } | null; provincias?: { nombre: string } | null }
+  obra: Obra & { comerciales?: { nombre: string; rol: string } | null; provincias?: { nombre: string } | null }
   className?: string
 }
 
+const estadoBorder: Record<EstadoObra, string> = {
+  en_proyecto:  '#93B8D8',
+  en_ejecucion: '#6FC49A',
+  finalizada:   '#C8D0D6',
+  pausada:      '#D4A97A',
+}
+
 export function ObraCard({ obra, className }: ObraCardProps) {
+  const borderColor = obra.estado_obra ? estadoBorder[obra.estado_obra as EstadoObra] : '#E5E5E5'
   return (
     <Link
       to={`/obras/${obra.id}`}
+      style={{ borderColor }}
       className={cn(
         'block bg-white rounded-[var(--radius-lg)]',
-        'border border-[#E5E5E5]',
+        'border',
         'shadow-[var(--shadow-card)]',
         'hover:border-[#CFCFCF]',
         'transition-colors duration-[150ms]',
@@ -40,32 +49,29 @@ export function ObraCard({ obra, className }: ObraCardProps) {
           <ChevronRight className="h-4 w-4 text-[var(--color-muted)] shrink-0 mt-0.5" strokeWidth={1.5} />
         </div>
 
-        {/* Meta */}
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-[var(--color-muted)]">
+        {/* Meta: provincia + comercial */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-muted)]">
+          {obra.comerciales?.nombre && (
+            <ComercialBadge nombre={obra.comerciales.nombre} rol={obra.comerciales.rol as 'comercial' | 'admin'} />
+          )}
           {(obra.provincias?.nombre ?? obra.provincia_codigo) && (
             <span className="flex items-center gap-1">
               <MapPin className="h-3 w-3 shrink-0" strokeWidth={1.5} />
               {obra.provincias?.nombre ?? obra.provincia_codigo}
             </span>
           )}
-          {obra.comerciales?.nombre && (
-            <span className="flex items-center gap-1">
-              <User className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-              {obra.comerciales.nombre}
-            </span>
-          )}
-          {obra.fecha_visita && (
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-              {formatDate(obra.fecha_visita)}
-            </span>
-          )}
         </div>
 
-        {/* Badges */}
-        {obra.estado_obra && (
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            <EstadoObraBadge estado={obra.estado_obra as EstadoObra} />
+        {/* Fecha + estado */}
+        {(obra.estado_obra || obra.fecha_visita) && (
+          <div className="flex items-center mt-3 h-6">
+            {obra.fecha_visita && (
+              <span className="flex items-center gap-1 text-[12px] text-[var(--color-muted)]">
+                <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.5} />
+                {formatDate(obra.fecha_visita)}
+              </span>
+            )}
+            <EstadoObraIcon estado={obra.estado_obra as EstadoObra} />
           </div>
         )}
       </div>

@@ -1,21 +1,21 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, CheckCircle, Save, X, Trash2, AlertTriangle } from 'lucide-react'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, CheckCircle, Save, X, Trash2, AlertTriangle, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import type { Obra, EstadoObra, EstadoRegistro, ObraUpdate } from '../types/database'
-import { formatDate } from '../lib/utils'
+import { formatDate, comprimirFoto } from '../lib/utils'
 import { Layout, PageHeader } from '../components/Layout'
 import { Select } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
-import { EstadoObraBadge, EstadoRegistroBadge } from '../components/ui/Badge'
+import { EstadoObraBadge, EstadoRegistroBadge, ComercialBadge } from '../components/ui/Badge'
 import { PageSpinner } from '../components/ui/Spinner'
 
 type ObraCompleta = Obra & {
-  comerciales: { nombre: string; email: string } | null
+  comerciales: { nombre: string; email: string; rol: string } | null
   provincias: { nombre: string } | null
 }
 
@@ -43,13 +43,18 @@ function Field({ icon: Icon, label, value }: {
 export function DetalleObraPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const { comercial, isAdmin } = useAuth()
+
+  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/obras'))
 
   const [obra, setObra] = useState<ObraCompleta | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState<Partial<Obra>>({})
+  const [editFoto, setEditFoto] = useState<File | null>(null)
+  const [editFotoPreview, setEditFotoPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -59,7 +64,7 @@ export function DetalleObraPage() {
     setLoading(true)
     const { data, error: err } = await supabase
       .from('obras')
-      .select('*, comerciales(nombre, email), provincias(nombre)')
+      .select('*, comerciales(nombre, email, rol), provincias(nombre)')
       .eq('id', id)
       .single()
 
@@ -91,7 +96,15 @@ export function DetalleObraPage() {
     setEditing(true)
   }
 
-  const cancelEdit = () => { setEditing(false); setEditForm({}) }
+  const cancelEdit = () => { setEditing(false); setEditForm({}); setEditFoto(null); setEditFotoPreview(null) }
+
+  const handleEditFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const compressed = await comprimirFoto(file)
+    setEditFoto(compressed)
+    setEditFotoPreview(URL.createObjectURL(compressed))
+  }
 
   const handleDelete = async () => {
     if (!id) return
@@ -107,13 +120,28 @@ export function DetalleObraPage() {
   }
 
   const saveEdit = async () => {
-    if (!id) return
+    if (!id || !comercial) return
     setSaving(true)
-    const { error: err } = await supabase.from('obras').update(editForm as ObraUpdate).eq('id', id)
+
+    let foto_url = editForm.foto_url ?? null
+    if (editFoto) {
+      const path = `${comercial.id}/${Date.now()}.jpg`
+      const { error: uploadErr } = await supabase.storage
+        .from('fotos-obras')
+        .upload(path, editFoto, { upsert: false })
+      if (!uploadErr) {
+        const { data: urlData } = supabase.storage.from('fotos-obras').getPublicUrl(path)
+        foto_url = urlData.publicUrl
+      }
+    }
+
+    const { error: err } = await supabase.from('obras').update({ ...editForm, foto_url } as ObraUpdate).eq('id', id)
     if (!err) {
       await fetchObra()
       setEditing(false)
       setEditForm({})
+      setEditFoto(null)
+      setEditFotoPreview(null)
     }
     setSaving(false)
   }
@@ -125,7 +153,7 @@ export function DetalleObraPage() {
       <Layout>
         <div className="text-center py-16">
           <p className="text-[var(--color-text-secondary)]">{error ?? 'Obra no encontrada.'}</p>
-          <Button variant="ghost" onClick={() => navigate(-1)} className="mt-4">
+          <Button variant="ghost" onClick={() => goBack()} className="mt-4">
             <ArrowLeft className="h-4 w-4" /> Volver
           </Button>
         </div>
@@ -149,7 +177,7 @@ export function DetalleObraPage() {
         subtitle={obra.provincias?.nombre}
         action={
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
+            <Button variant="ghost" size="sm" onClick={() => goBack()}>
               <ArrowLeft className="h-4 w-4" />
               <span className="hidden sm:inline">Volver</span>
             </Button>
@@ -251,19 +279,36 @@ export function DetalleObraPage() {
           </Card>
 
           {/* Foto */}
-          {obra.foto_url && (
+          {(obra.foto_url || editing) && (
             <Card>
               <div className="px-5 py-3 border-b border-[var(--color-border)]">
                 <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">Foto</h2>
               </div>
               <CardBody>
-                <a href={obra.foto_url} target="_blank" rel="noreferrer">
-                  <img
-                    src={obra.foto_url}
-                    alt="Foto de la obra"
-                    className="rounded-[var(--radius-md)] max-h-80 w-auto object-cover border border-[var(--color-border)]"
-                  />
-                </a>
+                {editing ? (
+                  <div className="space-y-3">
+                    {(editFotoPreview ?? obra.foto_url) && (
+                      <img
+                        src={editFotoPreview ?? obra.foto_url!}
+                        alt="Foto de la obra"
+                        className="rounded-[var(--radius-md)] max-h-60 w-auto object-cover border border-[var(--color-border)]"
+                      />
+                    )}
+                    <label className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] px-4 py-5 text-sm text-[var(--color-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors">
+                      <Upload className="h-5 w-5" strokeWidth={1.5} />
+                      <span>{obra.foto_url ? 'Cambiar foto' : 'Subir foto'}</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={handleEditFoto} />
+                    </label>
+                  </div>
+                ) : (
+                  <a href={obra.foto_url!} target="_blank" rel="noreferrer">
+                    <img
+                      src={obra.foto_url!}
+                      alt="Foto de la obra"
+                      className="rounded-[var(--radius-md)] max-h-80 w-auto object-cover border border-[var(--color-border)]"
+                    />
+                  </a>
+                )}
               </CardBody>
             </Card>
           )}
@@ -311,14 +356,18 @@ export function DetalleObraPage() {
               <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">Información</h2>
             </div>
             <CardBody className="space-y-4">
+              {obra.referencia && (
+                <div>
+                  <p className="text-xs text-[var(--color-muted)] mb-1">Referencia</p>
+                  <span className="font-mono text-sm font-semibold text-[var(--color-text)]">{obra.referencia}</span>
+                </div>
+              )}
               <div>
                 <p className="text-xs text-[var(--color-muted)] mb-1">Registrado por</p>
-                <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-full bg-[var(--color-primary-muted)] flex items-center justify-center text-xs font-semibold text-[var(--color-primary)]">
-                    {obra.comerciales?.nombre?.[0]?.toUpperCase() ?? '?'}
-                  </div>
-                  <span className="text-sm text-[var(--color-text)]">{obra.comerciales?.nombre ?? '—'}</span>
-                </div>
+                {obra.comerciales
+                  ? <ComercialBadge nombre={obra.comerciales.nombre} rol={obra.comerciales.rol as 'comercial' | 'admin'} />
+                  : <span className="text-sm text-[var(--color-muted)]">—</span>
+                }
               </div>
               <Field icon={Calendar} label="Fecha de registro" value={formatDate(obra.creado_en)} />
               {obra.actualizado_en !== obra.creado_en && (
@@ -328,7 +377,6 @@ export function DetalleObraPage() {
                 <p className="text-xs text-[var(--color-muted)]">Estado</p>
                 <div className="flex flex-wrap gap-1.5">
                   <EstadoObraBadge estado={obra.estado_obra as EstadoObra | null} />
-                  <EstadoRegistroBadge estado={obra.estado_registro} />
                 </div>
               </div>
             </CardBody>

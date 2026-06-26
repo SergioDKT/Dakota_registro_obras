@@ -13,7 +13,7 @@ import { PageSpinner } from '../components/ui/Spinner'
 import { normalizeStr } from '../lib/utils'
 
 type ObraConRelaciones = Obra & {
-  comerciales: { nombre: string } | null
+  comerciales: { nombre: string; rol: string } | null
   provincias: { nombre: string } | null
 }
 
@@ -36,7 +36,7 @@ export function ObrasListPage() {
 
       const query = supabase
         .from('obras')
-        .select('*, comerciales(nombre), provincias(nombre)')
+        .select('*, comerciales(nombre, rol), provincias(nombre)')
         .order('creado_en', { ascending: false })
 
       const { data, error: err } = await query

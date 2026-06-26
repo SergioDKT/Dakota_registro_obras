@@ -12,7 +12,7 @@ import { PageSpinner } from '../components/ui/Spinner'
 import { normalizeStr } from '../lib/utils'
 
 type ObraConRelaciones = Obra & {
-  comerciales: { nombre: string } | null
+  comerciales: { nombre: string; rol: string } | null
   provincias: { nombre: string } | null
 }
 
@@ -34,7 +34,7 @@ export function AdminPage() {
     if (!isAdmin) return
     let active = true
     Promise.all([
-      supabase.from('obras').select('*, comerciales(nombre), provincias(nombre)').order('creado_en', { ascending: false }),
+      supabase.from('obras').select('*, comerciales(nombre, rol), provincias(nombre)').order('creado_en', { ascending: false }),
       supabase.from('comerciales').select('*').eq('activo', true).order('nombre'),
       supabase.from('provincias').select('*').order('nombre'),
     ]).then(([obrasRes, comRes, provRes]) => {

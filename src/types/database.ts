@@ -71,6 +71,7 @@ export interface Database {
           estado_obra: string | null
           estado_registro: EstadoRegistro
           comercial_id: string
+          referencia: string
           creado_en: string
           actualizado_en: string
         }
