@@ -11,7 +11,7 @@ import { Textarea } from '../components/ui/Textarea'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
-import { EstadoObraBadge, EstadoRegistroBadge, ComercialBadge } from '../components/ui/Badge'
+import { EstadoObraBadge, ComercialBadge } from '../components/ui/Badge'
 import { PageSpinner } from '../components/ui/Spinner'
 
 type ObraCompleta = Obra & {
