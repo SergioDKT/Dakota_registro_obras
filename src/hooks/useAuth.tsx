@@ -77,13 +77,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .map((r: ProvRow) => r.provincias)
       .filter(Boolean) as { codigo: string; nombre: string }[]
 
-    // En dev, si la cuenta no tiene provincias asignadas, carga todas como fallback
-    if (import.meta.env.DEV && provincias.length === 0) {
+    const esAdmin = comercialRes.data.rol === 'admin'
+
+    // Un admin puede operar sobre cualquier provincia → siempre carga todas.
+    // En dev, además, si una cuenta no tiene provincias asignadas, carga todas como fallback.
+    if (esAdmin || (import.meta.env.DEV && provincias.length === 0)) {
       const { data: todas } = await supabase
         .from('provincias')
         .select('codigo, nombre')
         .order('nombre')
-      provincias = todas ?? []
+      provincias = todas ?? provincias
     }
 
     setState({
