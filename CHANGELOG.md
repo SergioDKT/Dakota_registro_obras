@@ -1,5 +1,73 @@
 # Changelog
 
+## v0.0.15 — 3 jul 2025
+
+- Corregido: las tarjetas de obra ya no cambian de alto si falta algún dato opcional (dirección, comercial, fecha o estado) — cada campo reserva su espacio aunque esté vacío, así el listado no da saltos visuales
+
+## v0.0.14 — 2 jul 2025
+
+- Mapa de obras: ahora visible para todos los comerciales, no solo administradores. Cada comercial ve únicamente las obras de sus propias zonas (la base de datos ya filtraba por provincia); los admins siguen viendo todas las zonas igual que antes
+- El botón "Buscar ubicaciones pendientes" (re-geocodificación en lote) queda solo para admins, ya que un comercial no puede editar obras de compañeros aunque las vea
+- Corregido: si un admin registra una obra en la zona de un comercial, ese comercial ahora ve el nombre del admin (antes solo veía "Registrado por" en blanco/sin nombre visible)
+
+## v0.0.13 — 2 jul 2025
+
+- Corregido: un comercial ahora ve el nombre de otros comerciales de su misma provincia en el listado de obras compartido (antes solo lo veían los admins; era una restricción de la base de datos, no del listado en sí)
+
+## v0.0.12 — 2 jul 2025
+
+- Mapa de obras: las provincias ya no se pueden seleccionar (ni en el mapa ni en "Más obras" ni en "Sin obras") — el hover y el resto de interacciones (zoom, puntos, tooltip) siguen igual
+- Se elimina el pie "Ver obras" / "Pulsa una provincia..." al no tener ya función
+
+## v0.0.11 — 2 jul 2025
+
+- Mapa de obras: los puntos se colorean siempre por comercial (se elimina el selector "Color por defecto / Por comercial")
+- La leyenda de comerciales y el filtro con buscador quedan siempre visibles
+
+## v0.0.10 — 1 jul 2025
+
+- Mapa de obras: nuevo desplegable con buscador para filtrar por uno o varios comerciales (sustituye a las pastillas clicables, pensado para escalar cuando haya muchos comerciales)
+- El filtro funciona igual en el mapa de provincias y en el de calles, y es independiente del modo de color
+
+## v0.0.9 — 1 jul 2025
+
+- Mapa de obras (solo admin): opción "Por comercial" para colorear los puntos según quién registró cada obra
+- Leyenda con el nombre, nº de obras y nº de provincias de cada comercial — clic para filtrar el mapa a uno solo
+- El tooltip al pasar el cursor muestra el comercial en vez de la provincia cuando este modo está activo
+
+## v0.0.8 — 1 jul 2025
+
+- Mapa de calles: al pasar el cursor por una obra aparece una pastilla con su nombre y provincia, igual que en el mapa de provincias
+
+## v0.0.7 — 1 jul 2025
+
+- Mapa de obras: botón "Buscar ubicaciones pendientes" (admin) que re-geocodifica en lote todas las obras sin coordenadas y actualiza el mapa al instante
+- Backfill de las 7 obras reales que faltaban por localizar
+
+## v0.0.6 — 1 jul 2025
+
+- Geocodificación de obras más precisa: si la dirección es incompleta o informal, se prueba también con el nombre de la obra (a menudo un topónimo real) combinado con la dirección y la provincia antes de rendirse
+
+## v0.0.5 — 29 jun 2025
+
+- Mapa de obras: toggle "Provincias / Calles" para alternar entre el mapa coroplético y un mapa de calles real (OpenStreetMap)
+- Vista "Calles": cada obra aparece como marcador sobre calles, edificios y nombres de vía reales, con zoom libre hasta nivel de calle
+- La vista de calles se centra en la provincia seleccionada (o en todas las obras si no hay selección)
+- Ficha de una obra: mini-mapa de calles con su ubicación exacta (si tiene dirección geocodificada)
+- Aviso cuando alguna obra no tiene ubicación exacta, en vez de ocultarla en silencio
+
+## v0.0.4 — 29 jun 2025
+
+- Nueva vista "Mapa de obras" (admin): mapa coroplético de provincias coloreado por densidad de obras
+- Canarias en su recuadro mediante la proyección cónica conforme de España
+- Cada obra se marca como un punto en su ubicación (dirección geocodificada); zoom y desplazamiento (pellizco en móvil)
+- Geocodificación automática de la dirección al crear o editar una obra
+- Clic en un punto abre la ficha de la obra
+- Tooltip, leyenda por tramos y clic para filtrar el listado por provincia
+- Ranking de provincias con más obras y listado de provincias sin actividad
+- El usuario administrador vuelve a poder seleccionar cualquier provincia
+- Enlaces de notificaciones por correo arreglados (rewrite SPA en Vercel)
+
 ## v0.0.3 — 26 jun 2025
 
 - Pastillas de color para identificar comerciales y admins

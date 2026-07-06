@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Building2, List, LogOut, Shield, X } from 'lucide-react'
+import { Building2, List, LogOut, Map, Shield, X } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { DakotaLogo } from './ui/Logo'
 import { Button } from './ui/Button'
@@ -29,6 +29,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const navItems = [
     { to: '/obras', icon: List, label: 'Obras' },
+    { to: '/mapa', icon: Map, label: 'Mapa' },
     ...(isAdmin ? [{ to: '/admin', icon: Shield, label: 'Admin' }] : []),
   ]
 

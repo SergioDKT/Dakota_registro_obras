@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Filter, Building2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
@@ -20,12 +20,14 @@ type ObraConRelaciones = Obra & {
 export function ObrasListPage() {
   const { provincias, isAdmin } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   const [obras, setObras] = useState<ObraConRelaciones[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [filterProvincia, setFilterProvincia] = useState<string>('')
+  // Provincia inicial desde la URL (?provincia=XX), p. ej. al llegar desde el Mapa de obras.
+  const [filterProvincia, setFilterProvincia] = useState<string>(searchParams.get('provincia') ?? '')
 
   useEffect(() => {
     let active = true

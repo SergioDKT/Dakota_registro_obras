@@ -11,6 +11,7 @@ const ObrasListPage = lazy(() => import('./pages/ObrasListPage').then(m => ({ de
 const NuevaObraPage = lazy(() => import('./pages/NuevaObraPage').then(m => ({ default: m.NuevaObraPage })))
 const DetalleObraPage = lazy(() => import('./pages/DetalleObraPage').then(m => ({ default: m.DetalleObraPage })))
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })))
+const MapaPage = lazy(() => import('./pages/MapaPage').then(m => ({ default: m.MapaPage })))
 
 function UnauthorizedPage() {
   return (
@@ -45,6 +46,7 @@ function AppRoutes() {
         <Route path="/obras" element={<RequireAuth><ObrasListPage /></RequireAuth>} />
         <Route path="/obras/nueva" element={<RequireAuth><NuevaObraPage /></RequireAuth>} />
         <Route path="/obras/:id" element={<RequireAuth><DetalleObraPage /></RequireAuth>} />
+        <Route path="/mapa" element={<RequireAuth><MapaPage /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/obras" replace />} />
       </Routes>

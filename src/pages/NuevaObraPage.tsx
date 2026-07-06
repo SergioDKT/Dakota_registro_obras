@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import type { ObraInsert, EstadoObra } from '../types/database'
 import { provinciaDesdeCP, comprimirFoto } from '../lib/utils'
+import { geocodeObra } from '../lib/geocode'
 import { Layout, PageHeader } from '../components/Layout'
 import { Input } from '../components/ui/Input'
 import { Select } from '../components/ui/Select'
@@ -104,6 +105,16 @@ export function NuevaObraPage() {
       foto_url = urlData.publicUrl
     }
 
+    // Geocodificación aproximada (best-effort): si falla, se guarda sin coords
+    // y el mapa situará la obra en el centroide de la provincia.
+    const provinciaNombre = provincias.find(p => p.codigo === form.provincia_codigo)?.nombre ?? null
+    const coords = await geocodeObra({
+      nombre_obra: form.nombre_obra,
+      direccion: form.direccion,
+      codigo_postal: form.codigo_postal,
+      provincia_nombre: provinciaNombre,
+    })
+
     const payload: ObraInsert = {
       nombre_obra: form.nombre_obra.trim(),
       jefe_obra: form.jefe_obra.trim() || null,
@@ -120,6 +131,8 @@ export function NuevaObraPage() {
       estado_registro: 'activa',
       comercial_id: comercial.id,
       foto_url,
+      latitud: coords?.lat ?? null,
+      longitud: coords?.lng ?? null,
     }
 
     const { data, error } = await supabase.from('obras').insert(payload).select().single()

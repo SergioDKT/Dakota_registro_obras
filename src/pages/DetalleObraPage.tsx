@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, CheckCircle, Save, X, Trash2, AlertTriangle, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import type { Obra, EstadoObra, EstadoRegistro, ObraUpdate } from '../types/database'
 import { formatDate, comprimirFoto } from '../lib/utils'
+import { geocodeObra } from '../lib/geocode'
 import { Layout, PageHeader } from '../components/Layout'
 import { Select } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
@@ -13,6 +14,8 @@ import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
 import { EstadoObraBadge, ComercialBadge } from '../components/ui/Badge'
 import { PageSpinner } from '../components/ui/Spinner'
+
+const LeafletObraMap = lazy(() => import('../components/LeafletObraMap').then(m => ({ default: m.LeafletObraMap })))
 
 type ObraCompleta = Obra & {
   comerciales: { nombre: string; email: string; rol: string } | null
@@ -135,7 +138,22 @@ export function DetalleObraPage() {
       }
     }
 
-    const { error: err } = await supabase.from('obras').update({ ...editForm, foto_url } as ObraUpdate).eq('id', id)
+    // Si cambió la dirección o el CP, re-geocodificar (best-effort).
+    const coordsUpdate: Pick<ObraUpdate, 'latitud' | 'longitud'> = {}
+    const dirChanged = (editForm.direccion ?? '') !== (obra?.direccion ?? '')
+    const cpChanged = (editForm.codigo_postal ?? '') !== (obra?.codigo_postal ?? '')
+    if (dirChanged || cpChanged) {
+      const coords = await geocodeObra({
+        nombre_obra: editForm.nombre_obra ?? obra?.nombre_obra ?? null,
+        direccion: editForm.direccion,
+        codigo_postal: editForm.codigo_postal,
+        provincia_nombre: obra?.provincias?.nombre ?? null,
+      })
+      coordsUpdate.latitud = coords?.lat ?? null
+      coordsUpdate.longitud = coords?.lng ?? null
+    }
+
+    const { error: err } = await supabase.from('obras').update({ ...editForm, ...coordsUpdate, foto_url } as ObraUpdate).eq('id', id)
     if (!err) {
       await fetchObra()
       setEditing(false)
@@ -238,6 +256,24 @@ export function DetalleObraPage() {
               )}
             </CardBody>
           </Card>
+
+          {/* Ubicación en calles reales (solo si la dirección se pudo geocodificar) */}
+          {!editing && obra.latitud != null && obra.longitud != null && (
+            <Card>
+              <div className="px-5 py-3 border-b border-[var(--color-border)]">
+                <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">Ubicación</h2>
+              </div>
+              <CardBody>
+                <Suspense fallback={<PageSpinner />}>
+                  <LeafletObraMap
+                    obras={[{ id: obra.id, nombre_obra: obra.nombre_obra, provincia_codigo: obra.provincia_codigo, latitud: obra.latitud, longitud: obra.longitud }]}
+                    onObraClick={() => {}}
+                    height={300}
+                  />
+                </Suspense>
+              </CardBody>
+            </Card>
+          )}
 
           {/* Prescripción */}
           <Card>

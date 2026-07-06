@@ -72,6 +72,8 @@ export interface Database {
           estado_registro: EstadoRegistro
           comercial_id: string
           referencia: string
+          latitud: number | null
+          longitud: number | null
           creado_en: string
           actualizado_en: string
         }
@@ -91,6 +93,8 @@ export interface Database {
           estado_obra?: string | null
           estado_registro?: EstadoRegistro
           comercial_id: string
+          latitud?: number | null
+          longitud?: number | null
         }
         Update: {
           id?: string
@@ -109,6 +113,8 @@ export interface Database {
           estado_obra?: string | null
           estado_registro?: EstadoRegistro
           comercial_id?: string
+          latitud?: number | null
+          longitud?: number | null
           creado_en?: string
           actualizado_en?: string
         }
@@ -119,7 +125,14 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      obras_por_provincia: {
+        Args: Record<string, never>
+        Returns: {
+          provincia_codigo: string
+          provincia_nombre: string
+          total: number
+        }[]
+      }
     }
   }
 }
@@ -131,3 +144,4 @@ export type ComercialProvincia = Database['public']['Tables']['comercial_provinc
 export type Obra = Database['public']['Tables']['obras']['Row']
 export type ObraInsert = Database['public']['Tables']['obras']['Insert']
 export type ObraUpdate = Database['public']['Tables']['obras']['Update']
+export type ObrasPorProvincia = Database['public']['Functions']['obras_por_provincia']['Returns'][number]

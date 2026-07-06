@@ -40,17 +40,16 @@ export function ObraCard({ obra, className }: ObraCardProps) {
             <h3 className="text-[14px] font-semibold text-[var(--color-text)] truncate leading-snug">
               {obra.nombre_obra}
             </h3>
-            {obra.direccion && (
-              <p className="text-[12px] text-[var(--color-muted)] mt-0.5 truncate">
-                {truncate(obra.direccion, 60)}
-              </p>
-            )}
+            {/* Se renderiza siempre (espacio reservado si no hay direccion) para que las tarjetas no cambien de alto */}
+            <p className="text-[12px] text-[var(--color-muted)] mt-0.5 truncate">
+              {obra.direccion ? truncate(obra.direccion, 60) : ' '}
+            </p>
           </div>
           <ChevronRight className="h-4 w-4 text-[var(--color-muted)] shrink-0 mt-0.5" strokeWidth={1.5} />
         </div>
 
-        {/* Meta: provincia + comercial */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-muted)]">
+        {/* Meta: provincia + comercial. min-h para que la fila mida igual aunque falte el badge de comercial */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-muted)] min-h-[22px]">
           {obra.comerciales?.nombre && (
             <ComercialBadge nombre={obra.comerciales.nombre} rol={obra.comerciales.rol as 'comercial' | 'admin'} />
           )}
@@ -62,18 +61,16 @@ export function ObraCard({ obra, className }: ObraCardProps) {
           )}
         </div>
 
-        {/* Fecha + estado */}
-        {(obra.estado_obra || obra.fecha_visita) && (
-          <div className="flex items-center mt-3 h-6">
-            {obra.fecha_visita && (
-              <span className="flex items-center gap-1 text-[12px] text-[var(--color-muted)]">
-                <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-                {formatDate(obra.fecha_visita)}
-              </span>
-            )}
-            <EstadoObraIcon estado={obra.estado_obra as EstadoObra} />
-          </div>
-        )}
+        {/* Fecha + estado. Bloque siempre presente (h-6) aunque falten ambos datos */}
+        <div className="flex items-center mt-3 h-6">
+          {obra.fecha_visita && (
+            <span className="flex items-center gap-1 text-[12px] text-[var(--color-muted)]">
+              <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.5} />
+              {formatDate(obra.fecha_visita)}
+            </span>
+          )}
+          <EstadoObraIcon estado={obra.estado_obra as EstadoObra} />
+        </div>
       </div>
     </Link>
   )
