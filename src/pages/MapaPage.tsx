@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../lib/utils'
 import { geocodeObra } from '../lib/geocode'
+import { colorPorId, COLOR_SIN_COMERCIAL, SIN_COMERCIAL_ID } from '../lib/paleta'
 import type { ObrasPorProvincia } from '../types/database'
 import { Layout, PageHeader } from '../components/Layout'
 import { MapaObras, type ObraPunto } from '../components/MapaObras'
@@ -22,14 +23,6 @@ const LeafletObraMap = lazy(() => import('../components/LeafletObraMap').then(m 
 
 const TOP_LIMIT = 8
 type VistaMapa = 'provincias' | 'calles'
-
-// Paleta categórica para distinguir comerciales — deliberadamente distinta del
-// azul del Dakota Design System (que ya se usa para densidad/selección).
-const PALETA_COMERCIALES = [
-  '#DC2626', '#059669', '#D97706', '#7C3AED', '#DB2777', '#0891B2',
-  '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#B45309', '#9333EA',
-]
-const COLOR_SIN_COMERCIAL = '#8899A6'
 
 type ObraPuntoRaw = {
   id: string
@@ -100,19 +93,20 @@ export function MapaPage() {
   const comercialRanking = useMemo(() => {
     const grupos = new Map<string, { nombre: string; total: number; provincias: Set<string> }>()
     for (const p of puntos) {
-      const key = p.comercial_id ?? '__sin_comercial__'
+      const key = p.comercial_id ?? SIN_COMERCIAL_ID
       const g = grupos.get(key) ?? { nombre: p.comercial_nombre ?? 'Sin comercial', total: 0, provincias: new Set<string>() }
       g.total++
       g.provincias.add(p.provincia_codigo)
       grupos.set(key, g)
     }
+    const todosLosIds = [...grupos.keys()]
     return [...grupos.entries()]
-      .map(([id, g], i) => ({
+      .map(([id, g]) => ({
         id,
         nombre: g.nombre,
         total: g.total,
         provincias: g.provincias.size,
-        color: id === '__sin_comercial__' ? COLOR_SIN_COMERCIAL : PALETA_COMERCIALES[i % PALETA_COMERCIALES.length],
+        color: colorPorId(id, todosLosIds),
       }))
       .sort((a, b) => b.total - a.total)
   }, [puntos])
@@ -123,13 +117,13 @@ export function MapaPage() {
     return m
   }, [comercialRanking])
 
-  const getPointColorPorComercial = (obra: ObraPunto) => comercialColorMap.get(obra.comercial_id ?? '__sin_comercial__') ?? COLOR_SIN_COMERCIAL
+  const getPointColorPorComercial = (obra: ObraPunto) => comercialColorMap.get(obra.comercial_id ?? SIN_COMERCIAL_ID) ?? COLOR_SIN_COMERCIAL
   const getSubtitle = (obra: ObraPunto) => obra.comercial_nombre ?? 'Sin comercial'
 
   // Filtro opcional por comercial (desplegable con buscador), aplicado antes del filtro de provincia.
   const puntosVisibles = useMemo(
     () => (selectedComerciales.size > 0
-      ? puntos.filter(p => selectedComerciales.has(p.comercial_id ?? '__sin_comercial__'))
+      ? puntos.filter(p => selectedComerciales.has(p.comercial_id ?? SIN_COMERCIAL_ID))
       : puntos),
     [puntos, selectedComerciales],
   )

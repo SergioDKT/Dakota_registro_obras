@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.16 — 6 jul 2026
+
+- Mejorado el panel de administración
+
 ## v0.0.15 — 3 jul 2025
 
 - Corregido: las tarjetas de obra ya no cambian de alto si falta algún dato opcional (dirección, comercial, fecha o estado) — cada campo reserva su espacio aunque esté vacío, así el listado no da saltos visuales

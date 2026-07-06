@@ -1,7 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, Search, Check, X } from 'lucide-react'
-import { cn, normalizeStr } from '../lib/utils'
-import { Input } from './ui/Input'
+import { MultiSelectFilter } from './ui/MultiSelectFilter'
 
 export interface ComercialFilterOption {
   id: string
@@ -18,130 +15,27 @@ interface ComercialFilterProps {
 }
 
 /**
- * Desplegable con buscador y selección múltiple para filtrar el mapa por
- * comercial. Pensado para escalar cuando haya muchos comerciales (en vez de
- * una fila de pastillas clicables que crecería sin límite).
+ * Wrapper fino sobre `MultiSelectFilter` para el filtro de comerciales del
+ * mapa: fija las etiquetas y arma el `meta` (nº de obras y provincias) a
+ * partir del ranking.
  */
 export function ComercialFilter({ options, selected, onChange }: ComercialFilterProps) {
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  const ref = useRef<HTMLDivElement>(null)
-
-  const close = () => { setOpen(false); setQuery('') }
-
-  useEffect(() => {
-    if (!open) return
-    const onDocMouseDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close()
-    }
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    document.addEventListener('mousedown', onDocMouseDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onDocMouseDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
-
-  const filtrados = useMemo(() => {
-    const q = normalizeStr(query.trim())
-    if (!q) return options
-    return options.filter(o => normalizeStr(o.nombre).includes(q))
-  }, [options, query])
-
-  const toggle = (id: string) => {
-    const next = new Set(selected)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    onChange(next)
-  }
-
-  const label =
-    selected.size === 0
-      ? 'Todos los comerciales'
-      : selected.size === 1
-        ? (options.find(o => selected.has(o.id))?.nombre ?? '1 comercial')
-        : `${selected.size} comerciales`
+  const opciones = options.map(o => ({
+    id: o.id,
+    nombre: o.nombre,
+    color: o.color,
+    meta: `${o.total} ${o.total === 1 ? 'obra' : 'obras'} · ${o.provincias} ${o.provincias === 1 ? 'provincia' : 'provincias'}`,
+  }))
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => (open ? close() : setOpen(true))}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={cn(
-          'flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
-          selected.size > 0
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)]'
-        )}
-      >
-        <span className="truncate max-w-[180px]">{label}</span>
-        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-150', open && 'rotate-180')} />
-      </button>
-
-      {open && (
-        <div className="absolute z-20 mt-1.5 w-72 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
-          <div className="p-2 border-b border-[var(--color-border)]">
-            <Input
-              autoFocus
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Buscar comercial…"
-              leftIcon={<Search className="h-3.5 w-3.5" />}
-              aria-label="Buscar comercial"
-            />
-          </div>
-
-          {selected.size > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange(new Set())}
-              className="w-full flex items-center gap-1.5 px-3 py-2 text-[12px] text-[var(--color-muted)] hover:text-[var(--color-error)] hover:bg-[var(--color-error-bg)] transition-colors border-b border-[var(--color-border)]"
-            >
-              <X className="h-3.5 w-3.5" />
-              Quitar filtro ({selected.size})
-            </button>
-          )}
-
-          <div className="max-h-64 overflow-y-auto py-1" role="listbox" aria-multiselectable="true">
-            {filtrados.length === 0 ? (
-              <p className="px-3 py-3 text-[13px] text-[var(--color-muted)]">Sin resultados.</p>
-            ) : (
-              filtrados.map(o => {
-                const isSelected = selected.has(o.id)
-                return (
-                  <button
-                    key={o.id}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => toggle(o.id)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors"
-                  >
-                    <span
-                      className={cn(
-                        'flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border',
-                        isSelected ? 'border-[var(--color-primary)] bg-[var(--color-primary)]' : 'border-[var(--color-border-strong)]'
-                      )}
-                    >
-                      {isSelected && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
-                    </span>
-                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: o.color }} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[13px] text-[var(--color-text)] truncate">{o.nombre}</span>
-                      <span className="block text-[11px] text-[var(--color-muted)]">
-                        {o.total} {o.total === 1 ? 'obra' : 'obras'} · {o.provincias} {o.provincias === 1 ? 'provincia' : 'provincias'}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+    <MultiSelectFilter
+      options={opciones}
+      selected={selected}
+      onChange={onChange}
+      labelTodos="Todos los comerciales"
+      nounSingular="comercial"
+      nounPlural="comerciales"
+      searchPlaceholder="Buscar comercial…"
+    />
   )
 }

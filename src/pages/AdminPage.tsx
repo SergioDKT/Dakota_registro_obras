@@ -1,19 +1,27 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, Filter, Building2 } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { Building2, TrendingUp, Map as MapIcon, Users, Award, AlertTriangle, Download } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import type { Obra, Comercial, Provincia } from '../types/database'
-import { ObraCard } from '../components/ObraCard'
-import { Layout, PageHeader, EmptyState } from '../components/Layout'
-import { Input } from '../components/ui/Input'
-import { Select } from '../components/ui/Select'
+import { useAdminAnalytics, type AdminAnalyticsFiltros } from '../hooks/useAdminAnalytics'
+import { calcularPeriodo, aInputDate, type PeriodoValue } from '../lib/periodo'
+import { filasACsv, descargarCsv } from '../lib/csv'
+import { formatDate } from '../lib/utils'
+import { Layout, PageHeader } from '../components/Layout'
+import { Card, CardHeader, CardBody } from '../components/ui/Card'
+import { Button } from '../components/ui/Button'
 import { PageSpinner } from '../components/ui/Spinner'
-import { normalizeStr } from '../lib/utils'
+import { MultiSelectFilter } from '../components/ui/MultiSelectFilter'
+import { PeriodoSelector } from '../components/admin/PeriodoSelector'
+import { KpiCard } from '../components/admin/KpiCard'
+import { TrendChart } from '../components/admin/TrendChart'
+import { RankingBarList } from '../components/admin/RankingBarList'
+import { EstadoDistribution } from '../components/admin/EstadoDistribution'
 
-type ObraConRelaciones = Obra & {
-  comerciales: { nombre: string; rol: string } | null
-  provincias: { nombre: string } | null
+function nombreArchivoExport(periodo: PeriodoValue): string {
+  const hoy = aInputDate(new Date())
+  if (periodo.modo === 'todo') return `obras_todo_${hoy}.csv`
+  if (periodo.modo === 'personalizado') return `obras_personalizado_${aInputDate(periodo.inicio)}_${aInputDate(periodo.fin)}.csv`
+  return `obras_${periodo.modo}_${hoy}.csv`
 }
 
 export function AdminPage() {
@@ -22,94 +30,165 @@ export function AdminPage() {
 
   useEffect(() => { if (!isAdmin) navigate('/obras', { replace: true }) }, [isAdmin, navigate])
 
-  const [obras, setObras] = useState<ObraConRelaciones[]>([])
-  const [comerciales, setComercialesData] = useState<Comercial[]>([])
-  const [allProvincias, setAllProvincias] = useState<Provincia[]>([])
-  const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [filterProv, setFilterProv] = useState('')
-  const [filterCom, setFilterCom] = useState('')
+  const [periodo, setPeriodo] = useState<PeriodoValue>(() => calcularPeriodo('30d'))
+  const [comercialesSel, setComercialesSel] = useState<Set<string>>(new Set())
+  const [provinciasSel, setProvinciasSel] = useState<Set<string>>(new Set())
+  const [estadosSel, setEstadosSel] = useState<Set<string>>(new Set())
 
-  useEffect(() => {
-    if (!isAdmin) return
-    let active = true
-    Promise.all([
-      supabase.from('obras').select('*, comerciales(nombre, rol), provincias(nombre)').order('creado_en', { ascending: false }),
-      supabase.from('comerciales').select('*').eq('activo', true).order('nombre'),
-      supabase.from('provincias').select('*').order('nombre'),
-    ]).then(([obrasRes, comRes, provRes]) => {
-      if (!active) return
-      setObras((obrasRes.data ?? []) as unknown as ObraConRelaciones[])
-      setComercialesData(comRes.data ?? [])
-      setAllProvincias(provRes.data ?? [])
-      setLoading(false)
-    })
-    return () => { active = false }
-  }, [isAdmin])
+  const filtros: AdminAnalyticsFiltros = useMemo(
+    () => ({ comerciales: comercialesSel, provincias: provinciasSel, estados: estadosSel }),
+    [comercialesSel, provinciasSel, estadosSel],
+  )
 
-  const obrasFiltradas = useMemo(() => {
-    const q = normalizeStr(search.trim())
-    return obras.filter(o => {
-      if (filterProv && o.provincia_codigo !== filterProv) return false
-      if (filterCom && o.comercial_id !== filterCom) return false
-      if (!q) return true
-      return (
-        normalizeStr(o.nombre_obra).includes(q) ||
-        normalizeStr(o.direccion ?? '').includes(q) ||
-        normalizeStr(o.jefe_obra ?? '').includes(q)
-      )
-    })
-  }, [obras, search, filterProv, filterCom])
+  const {
+    loading,
+    error,
+    kpis,
+    rankingProvincias,
+    rankingComerciales,
+    distribucionEstados,
+    serie,
+    obrasExportables,
+    opcionesComerciales,
+    opcionesProvincias,
+    opcionesEstados,
+  } = useAdminAnalytics(periodo, filtros)
 
   if (!isAdmin) return null
+
+  const exportarCsv = () => {
+    const cabeceras = ['Fecha', 'Obra', 'Provincia', 'Comercial', 'Estado']
+    const filas = obrasExportables.map(o => [
+      formatDate(o.fecha.toISOString()),
+      o.nombreObra,
+      o.provinciaNombre,
+      o.comercialNombre,
+      o.estadoLabel,
+    ])
+    descargarCsv(nombreArchivoExport(periodo), filasACsv(cabeceras, filas))
+  }
 
   return (
     <Layout>
       <PageHeader
-        title="Vista administrador"
-        subtitle={`${obrasFiltradas.length} obras · todas las provincias`}
+        title="Panel analítico"
+        subtitle="Zonas y comerciales que más rinden, tendencia temporal y comparación entre periodos"
+        action={
+          <Button variant="secondary" size="sm" onClick={exportarCsv} disabled={loading || obrasExportables.length === 0}>
+            <Download className="h-4 w-4" />
+            Exportar CSV
+          </Button>
+        }
       />
 
-      {/* Filtros */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5 flex-wrap">
-        <Input
-          placeholder="Buscar obras…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          leftIcon={<Search className="h-4 w-4" />}
-          className="sm:max-w-xs"
-        />
-        <div className="flex items-center gap-2 sm:max-w-[200px] w-full">
-          <Filter className="h-4 w-4 text-[var(--color-muted)] shrink-0" />
-          <Select value={filterProv} onChange={e => setFilterProv(e.target.value)} aria-label="Filtrar por provincia">
-            <option value="">Todas las provincias</option>
-            {allProvincias.map(p => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
-          </Select>
-        </div>
-        <div className="sm:max-w-[200px] w-full">
-          <Select value={filterCom} onChange={e => setFilterCom(e.target.value)} aria-label="Filtrar por comercial">
-            <option value="">Todos los comerciales</option>
-            {comerciales.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </Select>
+      {/* Periodo + filtros */}
+      <div className="flex flex-col gap-3 mb-5">
+        <PeriodoSelector value={periodo} onChange={setPeriodo} />
+        <div className="flex flex-wrap gap-2">
+          <MultiSelectFilter
+            options={opcionesComerciales}
+            selected={comercialesSel}
+            onChange={setComercialesSel}
+            labelTodos="Todos los comerciales"
+            nounSingular="comercial"
+            nounPlural="comerciales"
+            searchPlaceholder="Buscar comercial…"
+          />
+          <MultiSelectFilter
+            options={opcionesProvincias}
+            selected={provinciasSel}
+            onChange={setProvinciasSel}
+            labelTodos="Todas las provincias"
+            nounSingular="provincia"
+            nounPlural="provincias"
+            searchPlaceholder="Buscar provincia…"
+          />
+          <MultiSelectFilter
+            options={opcionesEstados}
+            selected={estadosSel}
+            onChange={setEstadosSel}
+            labelTodos="Todos los estados"
+            nounSingular="estado"
+            nounPlural="estados"
+            searchPlaceholder="Buscar estado…"
+          />
         </div>
       </div>
 
       {loading && <PageSpinner />}
 
-      {!loading && obrasFiltradas.length === 0 && (
-        <EmptyState
-          icon={Building2}
-          title="Sin resultados"
-          description="No hay obras que coincidan con los filtros seleccionados."
-        />
+      {!loading && error && (
+        <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-error)] bg-[var(--color-error-bg)] px-4 py-3 text-[13px] text-[var(--color-error)]">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          {error}
+        </div>
       )}
 
-      {!loading && obrasFiltradas.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {obrasFiltradas.map(obra => (
-            <ObraCard key={obra.id} obra={obra} />
-          ))}
-        </div>
+      {!loading && !error && (
+        <>
+          {/* KPIs */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+            <KpiCard
+              label="Total obras"
+              valor={kpis.totalObras.valor}
+              delta={kpis.totalObras.delta}
+              icon={Building2}
+            />
+            <KpiCard
+              label="Ritmo"
+              valor={`${kpis.ritmo.valor} obras/sem`}
+              delta={kpis.ritmo.delta}
+              icon={TrendingUp}
+            />
+            <KpiCard
+              label="Provincias con actividad"
+              valor={kpis.provinciasConActividad.valor}
+              delta={kpis.provinciasConActividad.delta}
+              icon={MapIcon}
+            />
+            <KpiCard
+              label="Comercial líder"
+              valor={
+                kpis.comercialLider
+                  ? (
+                    <>
+                      {kpis.comercialLider.nombre}{' '}
+                      <span className="text-[13px] font-normal text-[var(--color-muted)]">
+                        · {kpis.comercialLider.total} {kpis.comercialLider.total === 1 ? 'obra' : 'obras'}
+                      </span>
+                    </>
+                  )
+                  : '—'
+              }
+              icon={Award}
+            />
+          </div>
+
+          {/* Evolución temporal */}
+          <Card className="mb-5">
+            <CardHeader>
+              <h3 className="text-[14px] font-semibold text-[var(--color-text)]">Evolución</h3>
+            </CardHeader>
+            <CardBody>
+              <TrendChart
+                serie={serie}
+                comercialesSeleccionados={comercialesSel}
+                provinciasSeleccionadas={provinciasSel}
+                opcionesComerciales={opcionesComerciales}
+                opcionesProvincias={opcionesProvincias}
+              />
+            </CardBody>
+          </Card>
+
+          {/* Rankings */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+            <RankingBarList titulo="Provincias" icon={MapIcon} entradas={rankingProvincias} />
+            <RankingBarList titulo="Comerciales" icon={Users} entradas={rankingComerciales} />
+          </div>
+
+          {/* Distribución por estado */}
+          <EstadoDistribution distribucion={distribucionEstados} />
+        </>
       )}
     </Layout>
   )

@@ -1,6 +1,6 @@
 import { type HTMLAttributes, useState } from 'react'
-import { Compass, Hammer, CheckCircle, Pause } from 'iconoir-react'
 import { cn } from '../../lib/utils'
+import { estadoObraIconMap } from '../../lib/estadoObra'
 import type { EstadoObra, EstadoRegistro, RolComercial } from '../../types/database'
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -60,15 +60,6 @@ export function EstadoObraBadge({ estado }: { estado: EstadoObra | null }) {
       {label}
     </span>
   )
-}
-
-type IconComponent = React.ComponentType<{ width?: number; height?: number; strokeWidth?: number; className?: string }>
-
-const estadoObraIconMap: Record<EstadoObra, { label: string; color: string; bg: string; Icon: IconComponent }> = {
-  en_proyecto:  { label: 'En proyecto',  color: 'var(--color-info)',    bg: '#E6EEF5', Icon: Compass as IconComponent },
-  en_ejecucion: { label: 'En ejecución', color: 'var(--color-success)', bg: '#F0FDF4', Icon: Hammer as IconComponent },
-  finalizada:   { label: 'Finalizada',   color: 'var(--color-muted)',   bg: '#F0F0F0', Icon: CheckCircle as IconComponent },
-  pausada:      { label: 'Pausada',      color: 'var(--color-warning)', bg: '#FFF8F0', Icon: Pause as IconComponent },
 }
 
 export function EstadoObraIcon({ estado }: { estado: EstadoObra | null }) {
