@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { useAuth } from './hooks/useAuthContext'
-import { ChunkErrorBoundary } from './components/ChunkErrorBoundary'
+import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { PageSpinner } from './components/ui/Spinner'
 import { DakotaLogo } from './components/ui/Logo'
 import { ShieldOff } from 'lucide-react'
@@ -60,9 +60,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ChunkErrorBoundary>
+        <AppErrorBoundary>
           <AppRoutes />
-        </ChunkErrorBoundary>
+        </AppErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   )

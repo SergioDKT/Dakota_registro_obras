@@ -12,24 +12,32 @@ function esErrorDeChunk(error: unknown): boolean {
 }
 
 type State =
-  | { chunkError: false }
-  | { chunkError: true; reintentoAgotado: boolean }
+  | { status: 'ok' }
+  | { status: 'chunk-error'; reintentoAgotado: boolean }
+  | { status: 'error-generico' }
 
 /**
+ * Boundary raíz (no hay ningún otro por encima): además del caso de chunk
+ * desactualizado tras un deploy, también debe atrapar CUALQUIER otro error
+ * de render sin relanzarlo. Antes esta clase hacía `throw error` para los
+ * errores que no fueran de chunk — eso es indefinido en React cuando no hay
+ * un boundary padre que lo recoja, y podía forzar a React a reintentar
+ * remontando el árbol entero (incluido el proveedor de auth) desde cero: la
+ * sesión aparece null durante ese remontaje, `RequireAuth` manda a /login, y
+ * como el problema real no era de sesión, parecía "vuelve al login sin
+ * motivo" para CUALQUIER bug de render no relacionado con la autenticación.
+ *
  * Tras un deploy, una pestaña ya abierta (p. ej. en el login) tiene cargado el
  * bundle principal viejo, cuyas rutas con `React.lazy` referencian nombres de
  * chunk con hash antiguo — que Vercel ya no sirve (solo el último build). Al
  * navegar a una ruta cuyo chunk aún no se había cargado en esa pestaña
  * (típicamente justo después de iniciar sesión), el `import()` dinámico
- * devuelve 404 y sin este boundary React se queda en blanco sin más aviso.
- * La sesión en sí ya se guardó bien (por eso al recargar a mano se entra
- * directo) — el problema es solo el bundle desactualizado en memoria.
- *
- * Se recarga UNA sola vez (bandera en `sessionStorage`, se limpia al montar
- * con éxito) para evitar un bucle si el fallo fuera por otra causa real.
+ * devuelve 404. La sesión en sí ya se guardó bien (por eso al recargar a mano
+ * se entra directo) — el problema es solo el bundle desactualizado en memoria,
+ * así que ese caso concreto sí se recarga solo, una vez.
  */
-export class ChunkErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { chunkError: false }
+export class AppErrorBoundary extends Component<{ children: ReactNode }, State> {
+  state: State = { status: 'ok' }
   private limpiarBanderaTimeout?: ReturnType<typeof setTimeout>
 
   componentDidMount() {
@@ -43,21 +51,21 @@ export class ChunkErrorBoundary extends Component<{ children: ReactNode }, State
     clearTimeout(this.limpiarBanderaTimeout)
   }
 
-  static getDerivedStateFromError(error: unknown): State | null {
-    if (!esErrorDeChunk(error)) return null
+  static getDerivedStateFromError(error: unknown): State {
+    if (!esErrorDeChunk(error)) return { status: 'error-generico' }
     // Si la bandera ya estaba puesta, es que ya recargamos una vez hace poco y volvió a fallar: no es un chunk desactualizado, es un fallo real.
-    return { chunkError: true, reintentoAgotado: sessionStorage.getItem(RELOAD_FLAG) === '1' }
+    return { status: 'chunk-error', reintentoAgotado: sessionStorage.getItem(RELOAD_FLAG) === '1' }
   }
 
   componentDidCatch(error: unknown) {
-    if (!esErrorDeChunk(error)) throw error
+    if (!esErrorDeChunk(error)) return // error genérico: ya se muestra el fallback, no hay nada más que hacer (y nunca relanzar aquí)
     if (sessionStorage.getItem(RELOAD_FLAG)) return // ya se intentó hace poco: evita bucle, se queda en el fallback
     sessionStorage.setItem(RELOAD_FLAG, '1')
     window.location.reload()
   }
 
   render() {
-    if (this.state.chunkError) {
+    if (this.state.status === 'chunk-error') {
       if (!this.state.reintentoAgotado) return <PageSpinner />
       return (
         <div className="min-h-svh bg-[var(--color-bg)] flex flex-col items-center justify-center px-4 gap-6 text-center">
@@ -72,6 +80,22 @@ export class ChunkErrorBoundary extends Component<{ children: ReactNode }, State
         </div>
       )
     }
+
+    if (this.state.status === 'error-generico') {
+      return (
+        <div className="min-h-svh bg-[var(--color-bg)] flex flex-col items-center justify-center px-4 gap-6 text-center">
+          <DakotaLogo className="h-7 w-auto" />
+          <div className="max-w-xs">
+            <h1 className="text-[15px] font-semibold text-[var(--color-text)]">Ha ocurrido un error inesperado</h1>
+            <p className="mt-1 text-[13px] text-[var(--color-muted)] leading-relaxed">
+              Recarga la página para continuar. Si el problema persiste, contacta con el administrador.
+            </p>
+          </div>
+          <Button onClick={() => window.location.reload()}>Recargar</Button>
+        </div>
+      )
+    }
+
     return this.props.children
   }
 }
