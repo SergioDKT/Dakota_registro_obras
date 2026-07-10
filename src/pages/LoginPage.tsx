@@ -25,7 +25,7 @@ export function LoginPage() {
     setErrorMsg('')
 
     const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password,
     })
 
