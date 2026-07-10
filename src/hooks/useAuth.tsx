@@ -15,6 +15,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
 
   useEffect(() => {
+    // `signOut()` dispara su propio evento SIGNED_OUT, que el listener de abajo
+    // también escucha — sin esta bandera, su rama "sin sesión" pisa el estado
+    // `unauthorized: true` que se pone justo después (con `unauthorized: false`),
+    // y la app vuelve a login en vez de mostrar "Sin autorización". Se marca
+    // ANTES de pedir el signOut para blindar la condición de carrera.
+    const signOutPorNoAutorizado = { current: false }
+
     async function loadComercialData(userId: string, session: Session) {
       const comercialRes = await supabase.from('comerciales').select('*').eq('id', userId).single()
       // El JOIN con provincias no se puede tipar con nuestro Database simplificado → cast explícito
@@ -26,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Si el usuario está autenticado pero no tiene fila en comerciales → no autorizado
       if (!comercialRes.data) {
+        signOutPorNoAutorizado.current = true
         await supabase.auth.signOut()
         setState({ user: null, session: null, comercial: null, provincias: [], loading: false, unauthorized: true })
         return
@@ -33,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Si el usuario está dado de alta pero marcado como inactivo → no autorizado
       if (!comercialRes.data.activo) {
+        signOutPorNoAutorizado.current = true
         await supabase.auth.signOut()
         setState({ user: null, session: null, comercial: null, provincias: [], loading: false, unauthorized: true })
         return
@@ -75,6 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         loadComercialData(session.user.id, session)
+      } else if (signOutPorNoAutorizado.current) {
+        signOutPorNoAutorizado.current = false // el signOut que provocamos nosotros mismos: el estado unauthorized ya lo pone loadComercialData
       } else {
         setState({ user: null, session: null, comercial: null, provincias: [], loading: false, unauthorized: false })
       }

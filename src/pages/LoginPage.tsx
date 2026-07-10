@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
 
 export function LoginPage() {
-  const { session, loading } = useAuth()
+  const { session, loading, unauthorized } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -18,6 +18,16 @@ export function LoginPage() {
 
   if (loading) return null
   if (session) return <Navigate to="/obras" replace />
+
+  // Credenciales correctas pero cuenta no autorizada (sin fila en comerciales, o inactiva):
+  // sin esto, el formulario se quedaba con el botón "Entrar" girando para siempre —
+  // signInWithPassword no da error (la cuenta sí existe) y la redirección a /obras nunca
+  // llega porque loadComercialData hace signOut internamente; la única señal es este flag
+  // del contexto, así que el mensaje/estado se derivan aquí en vez de duplicarlos en local state.
+  const mostrandoError = unauthorized || status === 'error'
+  const mensajeError = unauthorized
+    ? 'Tu cuenta no está dada de alta o está desactivada. Contacta con el administrador.'
+    : errorMsg
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -94,12 +104,12 @@ export function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {status === 'error' && (
-                <p className="text-[12px] text-[var(--color-error)] mt-1.5" role="alert">{errorMsg}</p>
+              {mostrandoError && (
+                <p className="text-[12px] text-[var(--color-error)] mt-1.5" role="alert">{mensajeError}</p>
               )}
             </div>
 
-            <Button type="submit" fullWidth loading={status === 'loading'} size="lg">
+            <Button type="submit" fullWidth loading={status === 'loading' && !unauthorized} size="lg">
               Entrar
             </Button>
           </form>
