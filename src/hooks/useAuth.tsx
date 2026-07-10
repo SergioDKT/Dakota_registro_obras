@@ -24,6 +24,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function loadComercialData(userId: string, session: Session) {
       const comercialRes = await supabase.from('comerciales').select('*').eq('id', userId).single()
+
+      // Fallo transitorio (red, timeout, 5xx...) al leer la fila — NO significa que el usuario no
+      // esté autorizado, así que no cerramos su sesión por esto (antes sí lo hacía, y en producción,
+      // sobre red real, un fallo puntual bastaba para expulsar a alguien con credenciales correctas
+      // justo después de iniciar sesión). 'PGRST116' es el único código que de verdad significa
+      // "no hay ninguna fila con ese id" — ese sí es el caso de no autorizado.
+      if (comercialRes.error && comercialRes.error.code !== 'PGRST116') {
+        setState(s => ({ ...s, loading: false }))
+        return
+      }
+
       // El JOIN con provincias no se puede tipar con nuestro Database simplificado → cast explícito
       type ProvRow = { provincia_codigo: string; provincias: { codigo: string; nombre: string } | null }
       const { data: provinciasRaw } = (await supabase
