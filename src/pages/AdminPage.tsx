@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Building2, TrendingUp, Map as MapIcon, Users, Award, AlertTriangle, Download } from 'lucide-react'
-import { useAuth } from '../hooks/useAuth'
+import { useAuth } from '../hooks/useAuthContext'
 import { useAdminAnalytics, type AdminAnalyticsFiltros } from '../hooks/useAdminAnalytics'
 import { calcularPeriodo, aInputDate, type PeriodoValue } from '../lib/periodo'
 import { filasACsv, descargarCsv } from '../lib/csv'

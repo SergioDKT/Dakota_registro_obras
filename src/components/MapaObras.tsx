@@ -41,6 +41,8 @@ export interface ObraPunto {
   longitud: number | null
   comercial_id?: string | null
   comercial_nombre?: string | null
+  comercial_rol?: string | null
+  comercial_color?: string | null
 }
 
 function pickRamp(k: number): string[] {

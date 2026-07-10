@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
-import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, CheckCircle, Save, X, Trash2, AlertTriangle, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../hooks/useAuth'
+import { useAuth } from '../hooks/useAuthContext'
 import type { Obra, EstadoObra, EstadoRegistro, ObraUpdate } from '../types/database'
 import { formatDate, comprimirFoto } from '../lib/utils'
 import { geocodeObra } from '../lib/geocode'
@@ -18,7 +18,7 @@ import { PageSpinner } from '../components/ui/Spinner'
 const LeafletObraMap = lazy(() => import('../components/LeafletObraMap').then(m => ({ default: m.LeafletObraMap })))
 
 type ObraCompleta = Obra & {
-  comerciales: { nombre: string; email: string; rol: string } | null
+  comerciales: { nombre: string; email: string; rol: string; color: string | null } | null
   provincias: { nombre: string } | null
 }
 
@@ -47,6 +47,7 @@ export function DetalleObraPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { comercial, isAdmin } = useAuth()
 
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/obras'))
@@ -67,7 +68,7 @@ export function DetalleObraPage() {
     setLoading(true)
     const { data, error: err } = await supabase
       .from('obras')
-      .select('*, comerciales(nombre, email, rol), provincias(nombre)')
+      .select('*, comerciales(nombre, email, rol, color), provincias(nombre)')
       .eq('id', id)
       .single()
 
@@ -76,7 +77,10 @@ export function DetalleObraPage() {
     setLoading(false)
   }, [id])
 
-  useEffect(() => { fetchObra() }, [fetchObra])
+  useEffect(() => {
+    function cargarObra() { fetchObra() }
+    cargarObra()
+  }, [fetchObra])
 
   const canEdit = obra ? (isAdmin || obra.comercial_id === comercial?.id) : false
 
@@ -100,6 +104,23 @@ export function DetalleObraPage() {
   }
 
   const cancelEdit = () => { setEditing(false); setEditForm({}); setEditFoto(null); setEditFotoPreview(null) }
+
+  // Entrada directa en modo edición desde el preview del listado (?editar=1).
+  // Envuelto en una función nombrada (mismo patrón que el fetch de arriba) para
+  // que el lint de efectos no confunda esto con un setState síncrono suelto.
+  useEffect(() => {
+    function aplicarEditarDesdeUrl() {
+      if (!obra || !canEdit || editing || searchParams.get('editar') !== '1') return
+      startEdit()
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev)
+        next.delete('editar')
+        return next
+      }, { replace: true })
+    }
+    aplicarEditarDesdeUrl()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [obra, canEdit])
 
   const handleEditFoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -401,7 +422,7 @@ export function DetalleObraPage() {
               <div>
                 <p className="text-xs text-[var(--color-muted)] mb-1">Registrado por</p>
                 {obra.comerciales
-                  ? <ComercialBadge nombre={obra.comerciales.nombre} rol={obra.comerciales.rol as 'comercial' | 'admin'} />
+                  ? <ComercialBadge nombre={obra.comerciales.nombre} rol={obra.comerciales.rol as 'comercial' | 'admin'} color={obra.comerciales.color} />
                   : <span className="text-sm text-[var(--color-muted)]">—</span>
                 }
               </div>

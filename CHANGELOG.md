@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.0.18 — 10 jul 2026
+
+- Nuevo menú de cuenta (junto al nombre en la cabecera): reemplaza al desplegable de ajustes suelto, con espacio para futuras opciones como "Perfil"
+- Nuevo modal de Ajustes con barra lateral de secciones (por ahora "General"), listo para añadir más ajustes sin rehacer el diseño
+- El ajuste de vista previa al pulsar una obra pasa a vivir ahí, ahora con interruptor y una breve descripción de qué hace
+
+## v0.0.17 — 6 jul 2026
+
+- Vista previa rápida al pulsar una obra del listado (tarjetas o lista): se abre una ficha resumida sin salir de la página, con opción de cerrarla o entrar a la ficha completa
+- Abrir en pestaña nueva (Cmd/Ctrl+clic o clic central) sigue yendo directo a la ficha completa, sin pasar por la vista previa
+
 ## v0.0.16 — 6 jul 2026
 
 - Mejorado el panel de administración

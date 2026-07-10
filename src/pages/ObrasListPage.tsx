@@ -1,26 +1,54 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Filter, Building2 } from 'lucide-react'
+import { Plus, Search, Filter, Building2, LayoutGrid, List } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../hooks/useAuth'
+import { useAuth } from '../hooks/useAuthContext'
 import type { Obra } from '../types/database'
 import { ObraCard } from '../components/ObraCard'
+import { ObraTable } from '../components/ObraTable'
+import { ObraPreviewModal } from '../components/ObraPreviewModal'
 import { Layout, PageHeader, EmptyState } from '../components/Layout'
+import type { ModalOrigin } from '../components/ui/Modal'
 import { Input } from '../components/ui/Input'
 import { Select } from '../components/ui/Select'
 import { Button } from '../components/ui/Button'
 import { PageSpinner } from '../components/ui/Spinner'
-import { normalizeStr } from '../lib/utils'
+import { Pagination } from '../components/ui/Pagination'
+import { ColumnPicker } from '../components/ui/ColumnPicker'
+import { SortPicker } from '../components/ui/SortPicker'
+import { sanitizarColumnasObra } from '../lib/obraTableColumns'
+import { compararObras, sanitizarOrdenObras } from '../lib/obraOrden'
+import { normalizeStr, cn } from '../lib/utils'
+
+type VistaObras = 'grid' | 'lista'
+const VISTA_STORAGE_KEY = 'obras-vista'
+
+// Tarjetas: bloques grandes, 3 columnas en desktop -> 12 (4 filas) es un buen default.
+// Lista: filas compactas, se pueden escanear muchas de un vistazo -> 25 por página.
+const PAGE_SIZE_OPTIONS: Record<VistaObras, number[]> = {
+  grid: [6, 12, 24, 48],
+  lista: [10, 25, 50, 100],
+}
+const PAGE_SIZE_DEFAULT: Record<VistaObras, number> = { grid: 12, lista: 25 }
+const PAGE_SIZE_STORAGE_KEY: Record<VistaObras, string> = {
+  grid: 'obras-page-size-grid',
+  lista: 'obras-page-size-lista',
+}
+
+function readPageSize(vista: VistaObras): number {
+  const stored = Number(localStorage.getItem(PAGE_SIZE_STORAGE_KEY[vista]))
+  return PAGE_SIZE_OPTIONS[vista].includes(stored) ? stored : PAGE_SIZE_DEFAULT[vista]
+}
 
 type ObraConRelaciones = Obra & {
-  comerciales: { nombre: string; rol: string } | null
+  comerciales: { nombre: string; rol: string; color: string | null } | null
   provincias: { nombre: string } | null
 }
 
 export function ObrasListPage() {
-  const { provincias, isAdmin } = useAuth()
+  const { provincias, isAdmin, comercial, actualizarPreferencias } = useAuth()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [obras, setObras] = useState<ObraConRelaciones[]>([])
   const [loading, setLoading] = useState(true)
@@ -28,6 +56,30 @@ export function ObrasListPage() {
   const [search, setSearch] = useState('')
   // Provincia inicial desde la URL (?provincia=XX), p. ej. al llegar desde el Mapa de obras.
   const [filterProvincia, setFilterProvincia] = useState<string>(searchParams.get('provincia') ?? '')
+  const [vista, setVistaState] = useState<VistaObras>(
+    () => (localStorage.getItem(VISTA_STORAGE_KEY) as VistaObras) ?? 'grid'
+  )
+  const [pageSize, setPageSizeState] = useState(() => readPageSize(vista))
+  const [page, setPage] = useState(1)
+
+  // La página vuelve a 1 en el mismo gesto que cambia vista/tamaño/búsqueda/filtro/orden
+  // (no reaccionando a esos cambios desde un efecto aparte): son acciones discretas del
+  // usuario, no valores derivados de props que cambien "solos" entre renders.
+  const cambiarVista = (next: VistaObras) => {
+    setVistaState(next)
+    localStorage.setItem(VISTA_STORAGE_KEY, next)
+    const nextPageSize = readPageSize(next)
+    setPageSizeState(nextPageSize)
+    localStorage.setItem(PAGE_SIZE_STORAGE_KEY[next], String(nextPageSize))
+    setPage(1)
+  }
+  const cambiarPageSize = (next: number) => {
+    setPageSizeState(next)
+    localStorage.setItem(PAGE_SIZE_STORAGE_KEY[vista], String(next))
+    setPage(1)
+  }
+  const cambiarSearch = (next: string) => { setSearch(next); setPage(1) }
+  const cambiarFilterProvincia = (next: string) => { setFilterProvincia(next); setPage(1) }
 
   useEffect(() => {
     let active = true
@@ -38,7 +90,7 @@ export function ObrasListPage() {
 
       const query = supabase
         .from('obras')
-        .select('*, comerciales(nombre, rol), provincias(nombre)')
+        .select('*, comerciales(nombre, rol, color), provincias(nombre)')
         .order('creado_en', { ascending: false })
 
       const { data, error: err } = await query
@@ -71,7 +123,64 @@ export function ObrasListPage() {
     })
   }, [obras, search, filterProvincia])
 
+  const criteriosOrden = useMemo(
+    () => sanitizarOrdenObras(comercial?.preferencias?.obras_tabla_orden),
+    [comercial?.preferencias]
+  )
+  const handleOrdenChange = (next: typeof criteriosOrden) => {
+    actualizarPreferencias({ ...comercial?.preferencias, obras_tabla_orden: next })
+    setPage(1)
+  }
+
+  const obrasOrdenadas = useMemo(() => {
+    if (criteriosOrden.length === 0) return obrasFiltradas
+    return [...obrasFiltradas].sort((a, b) => compararObras(a, b, criteriosOrden))
+  }, [obrasFiltradas, criteriosOrden])
+
+  const totalPages = Math.max(1, Math.ceil(obrasOrdenadas.length / pageSize))
+  const pageActual = Math.min(page, totalPages)
+  const obrasPagina = useMemo(
+    () => obrasOrdenadas.slice((pageActual - 1) * pageSize, pageActual * pageSize),
+    [obrasOrdenadas, pageActual, pageSize]
+  )
+
   const showProvinciaFilter = provincias.length > 1 || isAdmin
+
+  const columnasTabla = useMemo(
+    () => sanitizarColumnasObra(comercial?.preferencias?.obras_tabla_columnas),
+    [comercial?.preferencias]
+  )
+  const handleColumnasChange = (next: typeof columnasTabla) => {
+    actualizarPreferencias({ ...comercial?.preferencias, obras_tabla_columnas: next })
+  }
+
+  // Preview estilo Notion: el id vive en la URL (?obra=), no en useState — así el
+  // botón atrás lo cierra en vez de salir del listado, y es compartible/recargable.
+  // El origen (para que el modal crezca desde la tarjeta/fila pulsada) sí vive en
+  // useState aparte: no tiene sentido en la URL y se pierde con recarga/atrás —
+  // en ese caso el modal cae de vuelta a crecer desde el centro.
+  const previewObraId = searchParams.get('obra')
+  const previewObra = useMemo(
+    () => (previewObraId ? obras.find(o => o.id === previewObraId) ?? null : null),
+    [obras, previewObraId]
+  )
+  const [previewOrigin, setPreviewOrigin] = useState<ModalOrigin | undefined>()
+  const previewActivado = comercial?.preferencias?.preview_obras_activado ?? true
+  const abrirPreview = (obra: ObraConRelaciones, origin: ModalOrigin) => {
+    setPreviewOrigin(origin)
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.set('obra', obra.id)
+      return next
+    })
+  }
+  const cerrarPreview = () => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.delete('obra')
+      return next
+    })
+  }
 
   return (
     <Layout>
@@ -88,11 +197,11 @@ export function ObrasListPage() {
       />
 
       {/* Filtros */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
         <Input
           placeholder="Buscar por nombre, dirección o jefe de obra…"
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={e => cambiarSearch(e.target.value)}
           leftIcon={<Search className="h-4 w-4" />}
           className="sm:max-w-xs"
           aria-label="Buscar obras"
@@ -102,7 +211,7 @@ export function ObrasListPage() {
             <Filter className="h-4 w-4 text-[var(--color-muted)] shrink-0" />
             <Select
               value={filterProvincia}
-              onChange={e => setFilterProvincia(e.target.value)}
+              onChange={e => cambiarFilterProvincia(e.target.value)}
               aria-label="Filtrar por provincia"
             >
               <option value="">Todas las provincias</option>
@@ -115,6 +224,43 @@ export function ObrasListPage() {
             </Select>
           </div>
         )}
+
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <SortPicker criterios={criteriosOrden} onChange={handleOrdenChange} />
+
+          <ColumnPicker columnas={columnasTabla} onChange={handleColumnasChange} disabled={vista !== 'lista'} />
+
+          <div
+            className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5 ml-auto sm:ml-0"
+            role="group"
+            aria-label="Tipo de vista"
+          >
+            <button
+              type="button"
+              aria-pressed={vista === 'grid'}
+              onClick={() => cambiarVista('grid')}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
+                vista === 'grid' ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              )}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              <span className="hidden sm:inline">Tarjetas</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={vista === 'lista'}
+              onClick={() => cambiarVista('lista')}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
+                vista === 'lista' ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              )}
+            >
+              <List className="h-4 w-4" />
+              <span className="hidden sm:inline">Lista</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Estado de carga */}
@@ -147,12 +293,27 @@ export function ObrasListPage() {
         />
       )}
 
-      {!loading && !error && obrasFiltradas.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-20 sm:pb-0">
-          {obrasFiltradas.map(obra => (
-            <ObraCard key={obra.id} obra={obra} />
+      {!loading && !error && obrasFiltradas.length > 0 && vista === 'grid' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {obrasPagina.map(obra => (
+            <ObraCard key={obra.id} obra={obra} onPreview={previewActivado ? abrirPreview : undefined} />
           ))}
         </div>
+      )}
+
+      {!loading && !error && obrasFiltradas.length > 0 && vista === 'lista' && (
+        <ObraTable obras={obrasPagina} columnas={columnasTabla} onPreview={previewActivado ? abrirPreview : undefined} />
+      )}
+
+      {!loading && !error && obrasFiltradas.length > 0 && (
+        <Pagination
+          page={pageActual}
+          totalItems={obrasFiltradas.length}
+          pageSize={pageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS[vista]}
+          onPageChange={setPage}
+          onPageSizeChange={cambiarPageSize}
+        />
       )}
 
       {/* FAB móvil */}
@@ -163,6 +324,8 @@ export function ObrasListPage() {
       >
         <Plus className="h-6 w-6" />
       </button>
+
+      {previewObra && <ObraPreviewModal obra={previewObra} onClose={cerrarPreview} origin={previewOrigin} />}
     </Layout>
   )
 }

@@ -52,13 +52,35 @@ Deno.serve(async (req) => {
   // 3. Destinatarios: administradores activos (excluir al autor si él mismo es admin)
   const { data: destinatarios } = await supabase
     .from('comerciales')
-    .select('nombre, email')
+    .select('id, nombre, email')
     .eq('rol', 'admin')
     .eq('activo', true)
     .neq('id', record.comercial_id)
 
+  // Si un admin tiene provincias asignadas en comercial_provincias, solo se le
+  // notifica cuando la obra pertenece a una de ellas. Los admins sin filas
+  // asignadas siguen recibiendo notificaciones de todas las provincias.
+  const adminIds = (destinatarios ?? []).map((c: any) => c.id)
+  const { data: restricciones } = adminIds.length
+    ? await supabase
+        .from('comercial_provincias')
+        .select('comercial_id, provincia_codigo')
+        .in('comercial_id', adminIds)
+    : { data: [] as { comercial_id: string; provincia_codigo: string }[] }
+
+  const provinciasPorAdmin = new Map<string, Set<string>>()
+  for (const r of restricciones ?? []) {
+    if (!provinciasPorAdmin.has(r.comercial_id)) provinciasPorAdmin.set(r.comercial_id, new Set())
+    provinciasPorAdmin.get(r.comercial_id)!.add(r.provincia_codigo)
+  }
+
   const emails = (destinatarios ?? [])
-    .filter((c: any) => c?.email) as { nombre: string; email: string }[]
+    .filter((c: any) => {
+      if (!c?.email) return false
+      const provinciasAsignadas = provinciasPorAdmin.get(c.id)
+      if (!provinciasAsignadas) return true // sin restricción -> recibe todas
+      return provinciasAsignadas.has(record.provincia_codigo)
+    }) as { nombre: string; email: string }[]
 
   if (!emails.length) {
     return new Response(JSON.stringify({ sent: 0, reason: 'no_admin_recipients' }), { status: 200 })

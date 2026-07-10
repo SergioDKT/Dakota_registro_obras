@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider, useAuth } from './hooks/useAuth'
+import { AuthProvider } from './hooks/useAuth'
+import { useAuth } from './hooks/useAuthContext'
 import { PageSpinner } from './components/ui/Spinner'
 import { DakotaLogo } from './components/ui/Logo'
 import { ShieldOff } from 'lucide-react'

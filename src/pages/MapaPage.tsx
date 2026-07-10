@@ -2,10 +2,10 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TrendingUp, CircleSlash, Map as MapIcon, Waypoints, LocateFixed } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../hooks/useAuth'
+import { useAuth } from '../hooks/useAuthContext'
 import { cn } from '../lib/utils'
 import { geocodeObra } from '../lib/geocode'
-import { colorPorId, COLOR_SIN_COMERCIAL, SIN_COMERCIAL_ID } from '../lib/paleta'
+import { colorDeComercial, COLOR_SIN_COMERCIAL, SIN_COMERCIAL_ID } from '../lib/paleta'
 import type { ObrasPorProvincia } from '../types/database'
 import { Layout, PageHeader } from '../components/Layout'
 import { MapaObras, type ObraPunto } from '../components/MapaObras'
@@ -31,7 +31,7 @@ type ObraPuntoRaw = {
   latitud: number | null
   longitud: number | null
   comercial_id: string | null
-  comerciales: { nombre: string } | null
+  comerciales: { nombre: string; rol: string; color: string | null } | null
 }
 
 function mapearPuntos(rows: ObraPuntoRaw[]): ObraPunto[] {
@@ -43,10 +43,12 @@ function mapearPuntos(rows: ObraPuntoRaw[]): ObraPunto[] {
     longitud: r.longitud,
     comercial_id: r.comercial_id,
     comercial_nombre: r.comerciales?.nombre ?? null,
+    comercial_rol: r.comerciales?.rol ?? null,
+    comercial_color: r.comerciales?.color ?? null,
   }))
 }
 
-const PUNTOS_SELECT = 'id, nombre_obra, provincia_codigo, latitud, longitud, comercial_id, comerciales(nombre)'
+const PUNTOS_SELECT = 'id, nombre_obra, provincia_codigo, latitud, longitud, comercial_id, comerciales(nombre, rol, color)'
 
 export function MapaPage() {
   const { isAdmin } = useAuth()
@@ -91,22 +93,27 @@ export function MapaPage() {
 
   // Ranking de comerciales: nº de obras y nº de provincias distintas en las que trabajan.
   const comercialRanking = useMemo(() => {
-    const grupos = new Map<string, { nombre: string; total: number; provincias: Set<string> }>()
+    const grupos = new Map<string, { nombre: string; rol: string | null; color: string | null; total: number; provincias: Set<string> }>()
     for (const p of puntos) {
       const key = p.comercial_id ?? SIN_COMERCIAL_ID
-      const g = grupos.get(key) ?? { nombre: p.comercial_nombre ?? 'Sin comercial', total: 0, provincias: new Set<string>() }
+      const g = grupos.get(key) ?? {
+        nombre: p.comercial_nombre ?? 'Sin comercial',
+        rol: p.comercial_rol ?? null,
+        color: p.comercial_color ?? null,
+        total: 0,
+        provincias: new Set<string>(),
+      }
       g.total++
       g.provincias.add(p.provincia_codigo)
       grupos.set(key, g)
     }
-    const todosLosIds = [...grupos.keys()]
     return [...grupos.entries()]
       .map(([id, g]) => ({
         id,
         nombre: g.nombre,
         total: g.total,
         provincias: g.provincias.size,
-        color: colorPorId(id, todosLosIds),
+        color: id === SIN_COMERCIAL_ID ? COLOR_SIN_COMERCIAL : colorDeComercial({ rol: g.rol ?? 'comercial', color: g.color }),
       }))
       .sort((a, b) => b.total - a.total)
   }, [puntos])

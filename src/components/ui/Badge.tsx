@@ -1,6 +1,7 @@
 import { type HTMLAttributes, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { estadoObraIconMap } from '../../lib/estadoObra'
+import { colorDeComercial } from '../../lib/paleta'
 import type { EstadoObra, EstadoRegistro, RolComercial } from '../../types/database'
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -105,33 +106,19 @@ export function EstadoRegistroBadge({ estado }: { estado: EstadoRegistro | null 
   return <Badge variant={variant}>{label}</Badge>
 }
 
-// Paleta para comerciales: violeta / teal / rosa — ninguno rojo, verde, amarillo ni azul Dakota
-const COMERCIAL_COLORS = [
-  { bg: '#EDE9FE', text: '#5B21B6' }, // violeta
-  { bg: '#CCFBF1', text: '#0F766E' }, // teal
-  { bg: '#FCE7F3', text: '#9D174D' }, // rosa
-] as const
-
-function hashNombre(nombre: string): number {
-  return nombre.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
-}
-
-export function ComercialBadge({ nombre, rol }: { nombre: string; rol: RolComercial }) {
-  if (rol === 'admin') {
-    return (
-      <span
-        className="inline-flex items-center rounded-[var(--radius-full)] px-2 py-0.5 text-[11px] font-semibold"
-        style={{ background: '#E6EEF5', color: '#005496' }}
-      >
-        {nombre}
-      </span>
-    )
-  }
-  const { bg, text } = COMERCIAL_COLORS[hashNombre(nombre) % COMERCIAL_COLORS.length]
+/**
+ * Pastilla del comercial: mismo color de identidad que en Mapa y Panel de
+ * admin (persistido en `comerciales.color`, admins siempre en azul Dakota),
+ * así el mismo comercial se reconoce por color en toda la app — antes cada
+ * comercial se coloreaba con un hash de su nombre sobre solo 3 tonos, así
+ * que nombres distintos podían coincidir en color.
+ */
+export function ComercialBadge({ nombre, rol, color }: { nombre: string; rol: RolComercial; color?: string | null }) {
+  const c = colorDeComercial({ rol, color: color ?? null })
   return (
     <span
       className="inline-flex items-center rounded-[var(--radius-full)] px-2 py-0.5 text-[11px] font-semibold"
-      style={{ background: bg, color: text }}
+      style={{ background: `${c}1A`, color: c }}
     >
       {nombre}
     </span>

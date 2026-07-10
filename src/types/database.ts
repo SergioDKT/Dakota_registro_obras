@@ -13,6 +13,21 @@ export type EstadoRegistro =
 
 export type RolComercial = 'comercial' | 'admin'
 
+export interface CriterioOrden {
+  campo: string
+  direccion: 'asc' | 'desc'
+}
+
+// Preferencias de UI guardadas por cuenta (comerciales.preferencias)
+export interface Preferencias {
+  /** Ids de columnas de la tabla de obras, visibles y en el orden elegido por el usuario */
+  obras_tabla_columnas?: string[]
+  /** Criterios de ordenación de la lista de obras, por prioridad (el primero es el principal) */
+  obras_tabla_orden?: CriterioOrden[]
+  /** Vista previa (modal) al pulsar una obra del listado — por defecto activada (`undefined` = true) */
+  preview_obras_activado?: boolean
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -30,12 +45,16 @@ export interface Database {
           rol: RolComercial
           activo: boolean
           creado_en: string
+          preferencias: Preferencias
+          /** Color de identidad, asignado al alta desde la paleta (`lib/paleta.ts`). Null en admins — la UI siempre los pinta en azul Dakota. */
+          color: string | null
         }
         Insert: {
           nombre: string
           email: string
           rol: RolComercial
           activo: boolean
+          color?: string | null
         }
         Update: {
           id?: string
@@ -44,6 +63,8 @@ export interface Database {
           rol?: RolComercial
           activo?: boolean
           creado_en?: string
+          preferencias?: Preferencias
+          color?: string | null
         }
         Relationships: []
       }
@@ -132,6 +153,10 @@ export interface Database {
           provincia_nombre: string
           total: number
         }[]
+      }
+      actualizar_mis_preferencias: {
+        Args: { prefs: Preferencias }
+        Returns: void
       }
     }
   }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { colorPorId } from '../lib/paleta'
+import { colorDeComercial, COLOR_SIN_COMERCIAL } from '../lib/paleta'
 import { calcularDeltaAbs, calcularDeltaPct, type DeltaAbs, type DeltaPct } from '../lib/delta'
 import { estadoObraIconMap } from '../lib/estadoObra'
 import type { PeriodoValue } from '../lib/periodo'
@@ -19,7 +19,7 @@ type ObraAnalyticsRaw = {
   comercial_id: string
   estado_obra: string | null
   creado_en: string
-  comerciales: { nombre: string } | null
+  comerciales: { nombre: string; rol: string; color: string | null } | null
   provincias: { nombre: string } | null
 }
 
@@ -30,6 +30,7 @@ interface ObraAnalytics {
   provinciaNombre: string
   comercialId: string
   comercialNombre: string
+  comercialColor: string
   estado: string
   creadoEn: Date
 }
@@ -85,7 +86,7 @@ export interface ObraExportable {
   estadoLabel: string
 }
 
-const OBRAS_ANALYTICS_SELECT = 'id, nombre_obra, provincia_codigo, comercial_id, estado_obra, creado_en, comerciales(nombre), provincias(nombre)'
+const OBRAS_ANALYTICS_SELECT = 'id, nombre_obra, provincia_codigo, comercial_id, estado_obra, creado_en, comerciales(nombre, rol, color), provincias(nombre)'
 
 function mapearObras(rows: ObraAnalyticsRaw[]): ObraAnalytics[] {
   return rows.map(r => ({
@@ -95,6 +96,7 @@ function mapearObras(rows: ObraAnalyticsRaw[]): ObraAnalytics[] {
     provinciaNombre: r.provincias?.nombre ?? r.provincia_codigo,
     comercialId: r.comercial_id,
     comercialNombre: r.comerciales?.nombre ?? 'Sin comercial',
+    comercialColor: colorDeComercial(r.comerciales),
     estado: r.estado_obra ?? SIN_ESTADO_ID,
     creadoEn: new Date(r.creado_en),
   }))
@@ -144,20 +146,24 @@ function construirRanking(
   clave: (o: ObraAnalytics) => string,
   nombreDe: (o: ObraAnalytics) => string,
   deltaFn: (actual: number, anterior: number) => DeltaPct,
-  color?: (id: string, ids: string[]) => string,
+  /** `ids` = todos los ids del ranking (para hashes deterministas tipo `colorPorId`); `o` = un registro de ejemplo del grupo (para colores ya persistidos, p. ej. `comercialColor`). */
+  colorDe?: (id: string, o: ObraAnalytics | undefined, ids: string[]) => string,
 ): RankingEntry[] {
   const nombres = new Map<string, string>()
+  const muestraPorId = new Map<string, ObraAnalytics>()
   const totalesActual = new Map<string, number>()
   const totalesAnterior = new Map<string, number>()
 
   for (const o of actual) {
     const k = clave(o)
     nombres.set(k, nombreDe(o))
+    if (!muestraPorId.has(k)) muestraPorId.set(k, o)
     totalesActual.set(k, (totalesActual.get(k) ?? 0) + 1)
   }
   for (const o of anterior) {
     const k = clave(o)
     if (!nombres.has(k)) nombres.set(k, nombreDe(o))
+    if (!muestraPorId.has(k)) muestraPorId.set(k, o)
     totalesAnterior.set(k, (totalesAnterior.get(k) ?? 0) + 1)
   }
 
@@ -169,7 +175,7 @@ function construirRanking(
       return {
         id,
         nombre: nombres.get(id) ?? id,
-        color: color?.(id, ids),
+        color: colorDe?.(id, muestraPorId.get(id), ids),
         total,
         delta: deltaFn(total, ant),
       }
@@ -284,7 +290,7 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
 
   const rankingComerciales = useMemo(() => {
     const deltaPctSeguro = (a: number, b: number): DeltaPct => (sinPeriodoAnterior ? { tipo: 'no_aplica' } : calcularDeltaPct(a, b))
-    return construirRanking(actual, anterior, o => o.comercialId, o => o.comercialNombre, deltaPctSeguro, colorPorId)
+    return construirRanking(actual, anterior, o => o.comercialId, o => o.comercialNombre, deltaPctSeguro, (_id, o) => o?.comercialColor ?? COLOR_SIN_COMERCIAL)
   }, [actual, anterior, sinPeriodoAnterior])
 
   const distribucionEstados: DistribucionEstado[] = useMemo(() => {
@@ -357,8 +363,9 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
   const opcionesComerciales: FiltroOpcion[] = useMemo(() => {
     const ids = [...new Set(obras.map(o => o.comercialId))]
     const nombres = new Map(obras.map(o => [o.comercialId, o.comercialNombre]))
+    const colores = new Map(obras.map(o => [o.comercialId, o.comercialColor]))
     return ids
-      .map(id => ({ id, nombre: nombres.get(id) ?? id, color: colorPorId(id, ids) }))
+      .map(id => ({ id, nombre: nombres.get(id) ?? id, color: colores.get(id) ?? COLOR_SIN_COMERCIAL }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre))
   }, [obras])
 
