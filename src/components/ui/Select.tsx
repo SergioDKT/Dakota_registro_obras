@@ -3,12 +3,14 @@ import { cn } from '../../lib/utils'
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string
+  /** Sobrescribe el estilo por defecto del label (13px, `--color-text`) — p. ej. para igualarlo a un `SeccionLabel` circundante. */
+  labelClassName?: string
   error?: string
   hint?: string
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, hint, className, id, children, ...props }, ref) => {
+  ({ label, labelClassName, error, hint, className, id, children, ...props }, ref) => {
     const selectId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
 
     return (
@@ -16,7 +18,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="text-[13px] font-medium text-[var(--color-text)]"
+            className={labelClassName ?? 'text-[13px] font-medium text-[var(--color-text)]'}
           >
             {label}
             {props.required && (

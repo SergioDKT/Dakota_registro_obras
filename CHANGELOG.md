@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.0.21 — 24 jul 2026
+
+- El "Estado del registro" vuelve a estar visible: se puede añadir como columna en la vista de Lista (desde "Columnas") y aparece en la ficha de la obra, en su propio apartado dentro de "Información", separado del estado de la obra
+- Renombrados los estados del registro: "Activa" pasa a ser "Obra en negociación", "Ganada" a "Obra ganada" y "Perdida" a "Obra perdida"
+- Nuevo campo de texto "Motivo del estado del registro" para anotar por qué se ha ganado o perdido una obra; se rellena al editar la obra y se incluye en la exportación a CSV
+- En la ficha de la obra, el mapa de ubicación pasa al final, debajo de las visitas
+
+## v0.0.20 — 17 jul 2026
+
+- Ahora una obra puede tener varias visitas: nueva sección "Visitas" en la ficha, con histórico (fecha, quién, con quién se reunió y resultado) y opción de añadir o borrar visitas
+- Al crear una obra, la fecha que pongas queda como su primera visita; el listado y el mapa siguen mostrando la fecha de la última visita
+- El listado (vista previa) indica la última visita y cuántas hay
+- Panel de administración: nuevo indicador de "Visitas" y la gráfica de evolución permite alternar entre obras registradas y visitas, respetando los filtros
+
+## v0.0.19 — 13 jul 2026
+
+- Nuevos campos "Promotora" y "Constructora" en las obras: se rellenan al crear o editar una obra, junto a "Jefe / encargado" y "Contacto"
+- Se pueden mostrar como columnas en la vista de Lista (desde "Columnas") y aparecen en la vista previa y en la ficha completa
+
 ## v0.0.18 — 10 jul 2026
 
 - Nuevo menú de cuenta (junto al nombre en la cabecera): reemplaza al desplegable de ajustes suelto, con espacio para futuras opciones como "Perfil"

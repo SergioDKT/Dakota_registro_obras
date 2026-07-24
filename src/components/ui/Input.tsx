@@ -3,13 +3,15 @@ import { cn } from '../../lib/utils'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
+  /** Sobrescribe el estilo por defecto del label (13px, `--color-text`) — p. ej. para igualarlo a un `SeccionLabel` circundante. */
+  labelClassName?: string
   error?: string
   hint?: string
   leftIcon?: React.ReactNode
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, hint, leftIcon, className, id, ...props }, ref) => {
+  ({ label, labelClassName, error, hint, leftIcon, className, id, ...props }, ref) => {
     const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
 
     return (
@@ -17,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-[13px] font-medium text-[var(--color-text)]"
+            className={labelClassName ?? 'text-[13px] font-medium text-[var(--color-text)]'}
           >
             {label}
             {props.required && (

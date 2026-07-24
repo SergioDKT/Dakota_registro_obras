@@ -129,6 +129,41 @@ a, button, [role="button"], label[for], select, input[type="checkbox"], input[ty
 .modal-open  { animation: modal-open  240ms cubic-bezier(0.34, 1.42, 0.64, 1) forwards; }
 .modal-close { animation: modal-close 180ms cubic-bezier(0.4,  0,    1,    1) forwards; }
 
+/* ── Bloque colapsable animado (filas que aparecen/desaparecen dentro de un
+   formulario, p. ej. "Desde/Hasta" o "Filtrar fecha por" en el modal de
+   exportación) — trick de `grid-template-rows: 0fr → 1fr`, que anima una
+   altura "auto" sin medir nada por JS. El contenedor que lo envuelve (el
+   panel del modal, sin altura fija) se redimensiona solo, como efecto
+   natural del reflow durante la transición. El `margin-top` (espaciado de
+   16 px hacia el bloque anterior) anima junto con la altura — así no hace
+   falta `gap` en el padre, que dejaría un hueco fijo aunque el bloque esté
+   colapsado a 0.
+   Prefijo `dk-` a propósito: `collapse` a secas choca con la utilidad
+   nativa de Tailwind del mismo nombre (`visibility: collapse`, para filas
+   de tabla), que ganaba la cascada y dejaba el bloque invisible aunque
+   tuviera altura y opacidad correctas. */
+.dk-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  transition: grid-template-rows 260ms cubic-bezier(0.4, 0, 0.2, 1), margin-top 260ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dk-collapse-open {
+  grid-template-rows: 1fr;
+  margin-top: 16px;
+}
+.dk-collapse-inner {
+  overflow: hidden;
+}
+.dk-collapse-fade {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.dk-collapse-open .dk-collapse-fade {
+  opacity: 1;
+  transition-delay: 90ms;
+}
+
 /* ── Scrollbar sutil ── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }

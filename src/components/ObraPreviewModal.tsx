@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MapPin, User, Phone, Package, Clock, Warehouse, Calendar, FileText, ExternalLink, Edit2 } from 'lucide-react'
+import { MapPin, User, Phone, Package, Clock, Warehouse, Calendar, FileText, ExternalLink, Edit2, Building2, HardHat } from 'lucide-react'
 import { useAuth } from '../hooks/useAuthContext'
 import type { EstadoObra } from '../types/database'
 import type { ObraConRelaciones } from '../lib/obraTableColumns'
@@ -41,6 +41,7 @@ export function ObraPreviewModal({ obra, onClose, origin }: ObraPreviewModalProp
   const canEdit = isAdmin || obra.comercial_id === comercial?.id
 
   const direccion = [obra.direccion, obra.codigo_postal, obra.provincias?.nombre].filter(Boolean).join(', ')
+  const nVisitas = obra.visitas?.[0]?.count ?? 0
 
   return (
     <Modal
@@ -74,10 +75,12 @@ export function ObraPreviewModal({ obra, onClose, origin }: ObraPreviewModalProp
         <Field icon={MapPin} label="Dirección" value={direccion} />
         <Field icon={User} label="Jefe / encargado" value={obra.jefe_obra} />
         <Field icon={Phone} label="Contacto" value={obra.contacto} />
+        <Field icon={Building2} label="Promotora" value={obra.promotora} />
+        <Field icon={HardHat} label="Constructora" value={obra.constructora} />
         <Field icon={Package} label="Productos prescritos" value={obra.productos_prescritos} />
         <Field icon={Clock} label="Plazo de ejecución" value={obra.plazo_ejecucion} />
         <Field icon={Warehouse} label="Almacén sugerido" value={obra.almacen_sugerido} />
-        <Field icon={Calendar} label="Fecha de visita" value={formatDate(obra.fecha_visita)} />
+        <Field icon={Calendar} label="Última visita" value={obra.fecha_visita ? `${formatDate(obra.fecha_visita)}${nVisitas > 1 ? ` · ${nVisitas} visitas` : ''}` : null} />
         <Field icon={FileText} label="Notas" value={obra.notas} />
       </div>
 

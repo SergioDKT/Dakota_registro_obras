@@ -35,6 +35,19 @@ interface ObraAnalytics {
   creadoEn: Date
 }
 
+type VisitaAnalyticsRaw = {
+  fecha: string
+  comercial_id: string
+  obras: { provincia_codigo: string; estado_obra: string | null } | null
+}
+
+interface VisitaAnalytics {
+  fecha: Date
+  comercialId: string
+  provinciaCodigo: string
+  estado: string
+}
+
 export interface AdminAnalyticsFiltros {
   comerciales: Set<string>
   provincias: Set<string>
@@ -51,6 +64,7 @@ export interface RankingEntry {
 
 export interface KpisAnalytics {
   totalObras: { valor: number; delta: DeltaPct }
+  visitas: { valor: number; delta: DeltaPct }
   ritmo: { valor: number; delta: DeltaPct }
   provinciasConActividad: { valor: number; delta: DeltaAbs }
   comercialLider: { nombre: string; total: number } | null
@@ -87,6 +101,17 @@ export interface ObraExportable {
 }
 
 const OBRAS_ANALYTICS_SELECT = 'id, nombre_obra, provincia_codigo, comercial_id, estado_obra, creado_en, comerciales(nombre, rol, color), provincias(nombre)'
+const VISITAS_ANALYTICS_SELECT = 'fecha, comercial_id, obras(provincia_codigo, estado_obra)'
+
+function mapearVisitas(rows: VisitaAnalyticsRaw[]): VisitaAnalytics[] {
+  return rows.map(r => ({
+    // date sin hora → parseo como local (evita el corrimiento de día por UTC)
+    fecha: new Date(r.fecha + 'T00:00:00'),
+    comercialId: r.comercial_id,
+    provinciaCodigo: r.obras?.provincia_codigo ?? '',
+    estado: r.obras?.estado_obra ?? SIN_ESTADO_ID,
+  }))
+}
 
 function mapearObras(rows: ObraAnalyticsRaw[]): ObraAnalytics[] {
   return rows.map(r => ({
@@ -190,6 +215,7 @@ function construirRanking(
  */
 export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalyticsFiltros) {
   const [obras, setObras] = useState<ObraAnalytics[]>([])
+  const [visitas, setVisitas] = useState<VisitaAnalytics[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -201,27 +227,31 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
   useEffect(() => {
     let active = true
 
-    async function fetchObras() {
+    async function fetchDatos() {
       setLoading(true)
       setError(null)
 
-      let query = supabase.from('obras').select(OBRAS_ANALYTICS_SELECT)
+      let obrasQuery = supabase.from('obras').select(OBRAS_ANALYTICS_SELECT)
+      let visitasQuery = supabase.from('visitas').select(VISITAS_ANALYTICS_SELECT)
       if (periodo.modo !== 'todo') {
-        query = query.gte('creado_en', periodo.inicioAnterior.toISOString()).lte('creado_en', periodo.fin.toISOString())
+        obrasQuery = obrasQuery.gte('creado_en', periodo.inicioAnterior.toISOString()).lte('creado_en', periodo.fin.toISOString())
+        visitasQuery = visitasQuery.gte('fecha', periodo.inicioAnterior.toISOString()).lte('fecha', periodo.fin.toISOString())
       }
-      const { data, error: err } = await query
+      const [obrasRes, visitasRes] = await Promise.all([obrasQuery, visitasQuery])
 
       if (!active) return
-      if (err) {
+      if (obrasRes.error || visitasRes.error) {
         setError('No se pudieron cargar los datos del panel.')
         setObras([])
+        setVisitas([])
       } else {
-        setObras(mapearObras((data ?? []) as unknown as ObraAnalyticsRaw[]))
+        setObras(mapearObras((obrasRes.data ?? []) as unknown as ObraAnalyticsRaw[]))
+        setVisitas(mapearVisitas((visitasRes.data ?? []) as unknown as VisitaAnalyticsRaw[]))
       }
       setLoading(false)
     }
 
-    fetchObras()
+    fetchDatos()
     return () => { active = false }
     // periodoKey resume las cotas reales de la query; periodo cambia de referencia en cada
     // selección pero solo debe disparar un nuevo fetch cuando esas cotas cambian de verdad.
@@ -249,6 +279,27 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
     return { actual, anterior }
   }, [obrasFiltradas, periodo])
 
+  const visitasFiltradas = useMemo(
+    () => visitas.filter(v => (
+      (filtros.comerciales.size === 0 || filtros.comerciales.has(v.comercialId)) &&
+      (filtros.provincias.size === 0 || filtros.provincias.has(v.provinciaCodigo)) &&
+      (filtros.estados.size === 0 || filtros.estados.has(v.estado))
+    )),
+    [visitas, filtros.comerciales, filtros.provincias, filtros.estados],
+  )
+
+  const { actualV, anteriorV } = useMemo(() => {
+    if (periodo.modo === 'todo') return { actualV: visitasFiltradas, anteriorV: [] as VisitaAnalytics[] }
+    const actualV: VisitaAnalytics[] = []
+    const anteriorV: VisitaAnalytics[] = []
+    for (const v of visitasFiltradas) {
+      const t = v.fecha.getTime()
+      if (t >= periodo.inicio.getTime() && t <= periodo.fin.getTime()) actualV.push(v)
+      else if (t >= periodo.inicioAnterior.getTime() && t <= periodo.finAnterior.getTime()) anteriorV.push(v)
+    }
+    return { actualV, anteriorV }
+  }, [visitasFiltradas, periodo])
+
   const kpis: KpisAnalytics = useMemo(() => {
     const deltaPctSeguro = (a: number, b: number): DeltaPct => (sinPeriodoAnterior ? { tipo: 'no_aplica' } : calcularDeltaPct(a, b))
     const deltaAbsSeguro = (a: number, b: number): DeltaAbs => (sinPeriodoAnterior ? { tipo: 'no_aplica' } : calcularDeltaAbs(a, b))
@@ -256,6 +307,8 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
     const totalActual = actual.length
     const totalAnterior = anterior.length
     const totalObras = { valor: totalActual, delta: deltaPctSeguro(totalActual, totalAnterior) }
+
+    const visitasKpi = { valor: actualV.length, delta: deltaPctSeguro(actualV.length, anteriorV.length) }
 
     const spanDias = periodo.modo === 'todo'
       ? Math.max(1, Math.round((hoy.getTime() - Math.min(...actual.map(o => o.creadoEn.getTime()), hoy.getTime())) / DIA_MS) + 1)
@@ -280,8 +333,8 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
       if (!comercialLider || g.total > comercialLider.total) comercialLider = g
     }
 
-    return { totalObras, ritmo, provinciasConActividad, comercialLider }
-  }, [actual, anterior, periodo, sinPeriodoAnterior, hoy])
+    return { totalObras, visitas: visitasKpi, ritmo, provinciasConActividad, comercialLider }
+  }, [actual, anterior, actualV, anteriorV, periodo, sinPeriodoAnterior, hoy])
 
   const rankingProvincias = useMemo(() => {
     const deltaPctSeguro = (a: number, b: number): DeltaPct => (sinPeriodoAnterior ? { tipo: 'no_aplica' } : calcularDeltaPct(a, b))
@@ -320,12 +373,15 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
     [actual],
   )
 
-  const serie: SerieTemporal = useMemo(() => {
+  const { serie, serieVisitas } = useMemo(() => {
     let rangoInicio: Date
     let rangoFin: Date
     if (periodo.modo === 'todo') {
       rangoFin = hoy
-      rangoInicio = actual.length > 0 ? new Date(Math.min(...actual.map(o => o.creadoEn.getTime()))) : rangoFin
+      // El rango cubre tanto altas de obra como fechas de visita (una visita puede
+      // ser anterior a la creación de su obra: p. ej. las backfileadas).
+      const tiempos = [...actual.map(o => o.creadoEn.getTime()), ...actualV.map(v => v.fecha.getTime())]
+      rangoInicio = tiempos.length > 0 ? new Date(Math.min(...tiempos)) : rangoFin
     } else {
       rangoInicio = periodo.inicio
       rangoFin = periodo.fin
@@ -343,22 +399,28 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
       clavesBucket.push(cursor.getTime())
       cursor = siguienteBucket(cursor, unidad)
     }
-
     const indexPorClave = new Map(clavesBucket.map((c, i) => [c, i]))
-    const total = new Array(etiquetas.length).fill(0)
-    const porComercial: Record<string, number[]> = {}
-    const porProvincia: Record<string, number[]> = {}
 
-    for (const o of actual) {
-      const idx = indexPorClave.get(inicioBucket(o.creadoEn, unidad).getTime())
-      if (idx === undefined) continue
-      total[idx]++
-      ;(porComercial[o.comercialId] ??= new Array(etiquetas.length).fill(0))[idx]++
-      ;(porProvincia[o.provinciaCodigo] ??= new Array(etiquetas.length).fill(0))[idx]++
+    // Misma agregación por buckets para obras (por creadoEn) y visitas (por fecha).
+    const serieDe = (regs: { fecha: Date; comercialId: string; provinciaCodigo: string }[]): SerieTemporal => {
+      const total = new Array(etiquetas.length).fill(0)
+      const porComercial: Record<string, number[]> = {}
+      const porProvincia: Record<string, number[]> = {}
+      for (const r of regs) {
+        const idx = indexPorClave.get(inicioBucket(r.fecha, unidad).getTime())
+        if (idx === undefined) continue
+        total[idx]++
+        ;(porComercial[r.comercialId] ??= new Array(etiquetas.length).fill(0))[idx]++
+        ;(porProvincia[r.provinciaCodigo] ??= new Array(etiquetas.length).fill(0))[idx]++
+      }
+      return { unidad, etiquetas, total, porComercial, porProvincia }
     }
 
-    return { unidad, etiquetas, total, porComercial, porProvincia }
-  }, [actual, periodo, hoy])
+    return {
+      serie: serieDe(actual.map(o => ({ fecha: o.creadoEn, comercialId: o.comercialId, provinciaCodigo: o.provinciaCodigo }))),
+      serieVisitas: serieDe(actualV.map(v => ({ fecha: v.fecha, comercialId: v.comercialId, provinciaCodigo: v.provinciaCodigo }))),
+    }
+  }, [actual, actualV, periodo, hoy])
 
   const opcionesComerciales: FiltroOpcion[] = useMemo(() => {
     const ids = [...new Set(obras.map(o => o.comercialId))]
@@ -393,6 +455,7 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
     rankingComerciales,
     distribucionEstados,
     serie,
+    serieVisitas,
     obrasExportables,
     opcionesComerciales,
     opcionesProvincias,

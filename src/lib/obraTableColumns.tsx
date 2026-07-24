@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
 import type { Obra, EstadoObra } from '../types/database'
 import { formatDate } from './utils'
-import { EstadoObraBadge, ComercialBadge } from '../components/ui/Badge'
+import { EstadoObraBadge, EstadoRegistroBadge, ComercialBadge } from '../components/ui/Badge'
 
 export type ObraConRelaciones = Obra & {
   comerciales?: { nombre: string; rol: string; color: string | null } | null
   provincias?: { nombre: string } | null
+  /** Conteo de visitas vía `visitas(count)` en el select (Supabase lo devuelve como array de un objeto). */
+  visitas?: { count: number }[]
 }
 
-export type ColumnaObraId = 'provincia' | 'comercial' | 'fecha_visita' | 'fecha_registro' | 'estado'
+export type ColumnaObraId = 'provincia' | 'comercial' | 'fecha_visita' | 'fecha_registro' | 'estado' | 'estado_registro' | 'promotora' | 'constructora'
 
 interface ColumnaObraDef {
   label: string
@@ -44,6 +46,21 @@ export const COLUMNAS_OBRA: Record<ColumnaObraId, ColumnaObraDef> = {
     label: 'Estado',
     cellClassName: 'whitespace-nowrap',
     render: obra => <EstadoObraBadge estado={obra.estado_obra as EstadoObra} />,
+  },
+  estado_registro: {
+    label: 'Estado del registro',
+    cellClassName: 'whitespace-nowrap',
+    render: obra => <EstadoRegistroBadge estado={obra.estado_registro} />,
+  },
+  promotora: {
+    label: 'Promotora',
+    cellClassName: 'text-[13px] text-[var(--color-text)] whitespace-nowrap',
+    render: obra => obra.promotora ?? '—',
+  },
+  constructora: {
+    label: 'Constructora',
+    cellClassName: 'text-[13px] text-[var(--color-text)] whitespace-nowrap',
+    render: obra => obra.constructora ?? '—',
   },
 }
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, CheckCircle, Save, X, Trash2, AlertTriangle, Upload } from 'lucide-react'
+import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, ClipboardList, CheckCircle, Save, X, Trash2, AlertTriangle, Upload, Building2, HardHat } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuthContext'
 import type { Obra, EstadoObra, EstadoRegistro, ObraUpdate } from '../types/database'
@@ -12,8 +12,10 @@ import { Textarea } from '../components/ui/Textarea'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
-import { EstadoObraBadge, ComercialBadge } from '../components/ui/Badge'
+import { EstadoObraBadge, EstadoRegistroBadge, ComercialBadge } from '../components/ui/Badge'
+import { ESTADO_REGISTRO_LABEL } from '../lib/estadoObra'
 import { PageSpinner } from '../components/ui/Spinner'
+import { VisitasSection } from '../components/VisitasSection'
 
 const LeafletObraMap = lazy(() => import('../components/LeafletObraMap').then(m => ({ default: m.LeafletObraMap })))
 
@@ -89,16 +91,18 @@ export function DetalleObraPage() {
     setEditForm({
       nombre_obra: obra.nombre_obra,
       jefe_obra: obra.jefe_obra,
+      promotora: obra.promotora,
+      constructora: obra.constructora,
       direccion: obra.direccion,
       codigo_postal: obra.codigo_postal,
       contacto: obra.contacto,
       productos_prescritos: obra.productos_prescritos,
       plazo_ejecucion: obra.plazo_ejecucion,
       almacen_sugerido: obra.almacen_sugerido,
-      fecha_visita: obra.fecha_visita,
       notas: obra.notas,
       estado_obra: obra.estado_obra,
       estado_registro: obra.estado_registro,
+      motivo_registro: obra.motivo_registro,
     })
     setEditing(true)
   }
@@ -205,9 +209,6 @@ export function DetalleObraPage() {
   const estadoLabels: Record<EstadoObra, string> = {
     en_proyecto: 'En proyecto', en_ejecucion: 'En ejecución', finalizada: 'Finalizada', pausada: 'Pausada'
   }
-  const registroLabels: Record<EstadoRegistro, string> = {
-    activa: 'Activa', ganada: 'Ganada', perdida: 'Perdida'
-  }
 
   return (
     <Layout>
@@ -265,6 +266,8 @@ export function DetalleObraPage() {
                   </div>
                   <Input label="Jefe / encargado" value={editForm.jefe_obra ?? ''} onChange={e => setEditForm(f => ({ ...f, jefe_obra: e.target.value }))} />
                   <Input label="Contacto" value={editForm.contacto ?? ''} onChange={e => setEditForm(f => ({ ...f, contacto: e.target.value }))} />
+                  <Input label="Promotora" value={editForm.promotora ?? ''} onChange={e => setEditForm(f => ({ ...f, promotora: e.target.value }))} />
+                  <Input label="Constructora" value={editForm.constructora ?? ''} onChange={e => setEditForm(f => ({ ...f, constructora: e.target.value }))} />
                   <Input label="Dirección" value={editForm.direccion ?? ''} onChange={e => setEditForm(f => ({ ...f, direccion: e.target.value }))} className="sm:col-span-2" />
                   <Input label="Código postal" value={editForm.codigo_postal ?? ''} onChange={e => setEditForm(f => ({ ...f, codigo_postal: e.target.value }))} maxLength={5} />
                 </>
@@ -273,10 +276,62 @@ export function DetalleObraPage() {
                   <Field icon={MapPin} label="Dirección" value={[obra.direccion, obra.codigo_postal, obra.provincias?.nombre].filter(Boolean).join(', ')} />
                   <Field icon={User} label="Jefe / encargado" value={obra.jefe_obra} />
                   <Field icon={Phone} label="Contacto" value={obra.contacto} />
+                  <Field icon={Building2} label="Promotora" value={obra.promotora} />
+                  <Field icon={HardHat} label="Constructora" value={obra.constructora} />
                 </>
               )}
             </CardBody>
           </Card>
+
+          {/* Prescripción */}
+          <Card>
+            <div className="px-5 py-3 border-b border-[var(--color-border)]">
+              <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">Prescripción</h2>
+            </div>
+            <CardBody className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {editing ? (
+                <>
+                  <div className="sm:col-span-2">
+                    <Textarea label="Productos prescritos" value={editForm.productos_prescritos ?? ''} onChange={e => setEditForm(f => ({ ...f, productos_prescritos: e.target.value }))} rows={4} />
+                  </div>
+                  <Input label="Plazo de ejecución" value={editForm.plazo_ejecucion ?? ''} onChange={e => setEditForm(f => ({ ...f, plazo_ejecucion: e.target.value }))} />
+                  <Input label="Almacén sugerido" value={editForm.almacen_sugerido ?? ''} onChange={e => setEditForm(f => ({ ...f, almacen_sugerido: e.target.value }))} />
+                  <Select label="Estado de la obra" value={editForm.estado_obra ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_obra: e.target.value as EstadoObra }))}>
+                    <option value="">Sin especificar</option>
+                    {ESTADO_OBRA_OPTS.map(v => <option key={v} value={v}>{estadoLabels[v]}</option>)}
+                  </Select>
+                  <div className="sm:col-span-2">
+                    <Textarea label="Notas" value={editForm.notas ?? ''} onChange={e => setEditForm(f => ({ ...f, notas: e.target.value }))} rows={3} />
+                  </div>
+                  {isAdmin && (
+                    <Select label="Estado del registro" value={editForm.estado_registro ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_registro: e.target.value as EstadoRegistro }))}>
+                      {ESTADO_REGISTRO_OPTS.map(v => <option key={v} value={v}>{ESTADO_REGISTRO_LABEL[v]}</option>)}
+                    </Select>
+                  )}
+                  <div className="sm:col-span-2">
+                    <Textarea
+                      label="Motivo del estado del registro"
+                      placeholder="Por qué se ha ganado o perdido la obra"
+                      value={editForm.motivo_registro ?? ''}
+                      onChange={e => setEditForm(f => ({ ...f, motivo_registro: e.target.value }))}
+                      rows={3}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Field icon={Package} label="Productos prescritos" value={obra.productos_prescritos} />
+                  <Field icon={Clock} label="Plazo de ejecución" value={obra.plazo_ejecucion} />
+                  <Field icon={Warehouse} label="Almacén sugerido" value={obra.almacen_sugerido} />
+                  <Field icon={FileText} label="Notas" value={obra.notas} />
+                  <Field icon={ClipboardList} label="Motivo del estado del registro" value={obra.motivo_registro} />
+                </>
+              )}
+            </CardBody>
+          </Card>
+
+          {/* Visitas */}
+          {!editing && <VisitasSection obraId={obra.id} canEdit={canEdit} onVisitasChange={fetchObra} />}
 
           {/* Ubicación en calles reales (solo si la dirección se pudo geocodificar) */}
           {!editing && obra.latitud != null && obra.longitud != null && (
@@ -295,45 +350,6 @@ export function DetalleObraPage() {
               </CardBody>
             </Card>
           )}
-
-          {/* Prescripción */}
-          <Card>
-            <div className="px-5 py-3 border-b border-[var(--color-border)]">
-              <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">Prescripción</h2>
-            </div>
-            <CardBody className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {editing ? (
-                <>
-                  <div className="sm:col-span-2">
-                    <Textarea label="Productos prescritos" value={editForm.productos_prescritos ?? ''} onChange={e => setEditForm(f => ({ ...f, productos_prescritos: e.target.value }))} rows={4} />
-                  </div>
-                  <Input label="Plazo de ejecución" value={editForm.plazo_ejecucion ?? ''} onChange={e => setEditForm(f => ({ ...f, plazo_ejecucion: e.target.value }))} />
-                  <Input label="Almacén sugerido" value={editForm.almacen_sugerido ?? ''} onChange={e => setEditForm(f => ({ ...f, almacen_sugerido: e.target.value }))} />
-                  <Input label="Fecha de visita" type="date" value={editForm.fecha_visita ?? ''} onChange={e => setEditForm(f => ({ ...f, fecha_visita: e.target.value }))} />
-                  <Select label="Estado de la obra" value={editForm.estado_obra ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_obra: e.target.value as EstadoObra }))}>
-                    <option value="">Sin especificar</option>
-                    {ESTADO_OBRA_OPTS.map(v => <option key={v} value={v}>{estadoLabels[v]}</option>)}
-                  </Select>
-                  <div className="sm:col-span-2">
-                    <Textarea label="Notas" value={editForm.notas ?? ''} onChange={e => setEditForm(f => ({ ...f, notas: e.target.value }))} rows={3} />
-                  </div>
-                  {isAdmin && (
-                    <Select label="Estado del registro" value={editForm.estado_registro ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_registro: e.target.value as EstadoRegistro }))}>
-                      {ESTADO_REGISTRO_OPTS.map(v => <option key={v} value={v}>{registroLabels[v]}</option>)}
-                    </Select>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Field icon={Package} label="Productos prescritos" value={obra.productos_prescritos} />
-                  <Field icon={Clock} label="Plazo de ejecución" value={obra.plazo_ejecucion} />
-                  <Field icon={Warehouse} label="Almacén sugerido" value={obra.almacen_sugerido} />
-                  <Field icon={Calendar} label="Fecha de visita" value={formatDate(obra.fecha_visita)} />
-                  <Field icon={FileText} label="Notas" value={obra.notas} />
-                </>
-              )}
-            </CardBody>
-          </Card>
 
           {/* Foto */}
           {(obra.foto_url || editing) && (
@@ -431,10 +447,12 @@ export function DetalleObraPage() {
                 <Field icon={CheckCircle} label="Última actualización" value={formatDate(obra.actualizado_en)} />
               )}
               <div className="space-y-2">
-                <p className="text-xs text-[var(--color-muted)]">Estado</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <EstadoObraBadge estado={obra.estado_obra as EstadoObra | null} />
-                </div>
+                <p className="text-xs text-[var(--color-muted)]">Estado de la obra</p>
+                <EstadoObraBadge estado={obra.estado_obra as EstadoObra | null} />
+              </div>
+              <div className="space-y-2">
+                <p className="text-xs text-[var(--color-muted)]">Estado del registro</p>
+                <EstadoRegistroBadge estado={obra.estado_registro} />
               </div>
             </CardBody>
           </Card>

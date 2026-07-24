@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Columns3 } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { COLUMNAS_OBRA, COLUMNAS_OBRA_ORDEN_DEFECTO, type ColumnaObraId } from '../../lib/obraTableColumns'
+import { COLUMNAS_OBRA, type ColumnaObraId } from '../../lib/obraTableColumns'
 import { SortableChecklist } from './SortableChecklist'
 import { usePopoverPosition } from '../../hooks/usePopoverPosition'
 
@@ -14,6 +14,10 @@ interface ColumnPickerProps {
 const LABELS = Object.fromEntries(
   Object.entries(COLUMNAS_OBRA).map(([id, def]) => [id, def.label])
 ) as Record<ColumnaObraId, string>
+
+// Todas las columnas definidas, no solo las del orden por defecto — así una columna nueva
+// (p. ej. Promotora/Constructora) aparece en "Columnas ocultas" sin tocar este componente.
+const TODOS_LOS_IDS = Object.keys(COLUMNAS_OBRA) as ColumnaObraId[]
 
 const PANEL_WIDTH = 256 // w-64
 
@@ -68,7 +72,7 @@ export function ColumnPicker({ columnas, onChange, disabled }: ColumnPickerProps
         >
           <SortableChecklist
             activeIds={columnas}
-            allIds={COLUMNAS_OBRA_ORDEN_DEFECTO}
+            allIds={TODOS_LOS_IDS}
             labels={LABELS}
             onChange={onChange}
             activeTitle="Columnas visibles"

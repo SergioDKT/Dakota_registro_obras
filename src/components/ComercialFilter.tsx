@@ -32,6 +32,7 @@ export function ComercialFilter({ options, selected, onChange }: ComercialFilter
       options={opciones}
       selected={selected}
       onChange={onChange}
+      titulo="Comerciales"
       labelTodos="Todos los comerciales"
       nounSingular="comercial"
       nounPlural="comerciales"

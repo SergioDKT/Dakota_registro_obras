@@ -18,6 +18,18 @@ export interface CriterioOrden {
   direccion: 'asc' | 'desc'
 }
 
+export interface FiltroCondicion {
+  campo: string
+  operador: string
+  /** string (texto/selección simple/fecha), string[] (multi o rango [desde,hasta]), null (vacío/no vacío) */
+  valor: string | string[] | null
+}
+
+export interface FiltroObras {
+  conector: 'y' | 'o'
+  condiciones: FiltroCondicion[]
+}
+
 // Preferencias de UI guardadas por cuenta (comerciales.preferencias)
 export interface Preferencias {
   /** Ids de columnas de la tabla de obras, visibles y en el orden elegido por el usuario */
@@ -26,6 +38,8 @@ export interface Preferencias {
   obras_tabla_orden?: CriterioOrden[]
   /** Vista previa (modal) al pulsar una obra del listado — por defecto activada (`undefined` = true) */
   preview_obras_activado?: boolean
+  /** Filtro avanzado activo en el listado de obras (condiciones campo+operador+valor unidas por un conector Y/O) */
+  obras_filtros?: FiltroObras
 }
 
 export interface Database {
@@ -79,6 +93,8 @@ export interface Database {
           id: string
           nombre_obra: string
           jefe_obra: string | null
+          promotora: string | null
+          constructora: string | null
           direccion: string | null
           codigo_postal: string | null
           provincia_codigo: string
@@ -91,6 +107,7 @@ export interface Database {
           notas: string | null
           estado_obra: string | null
           estado_registro: EstadoRegistro
+          motivo_registro: string | null
           comercial_id: string
           referencia: string
           latitud: number | null
@@ -101,6 +118,8 @@ export interface Database {
         Insert: {
           nombre_obra: string
           jefe_obra?: string | null
+          promotora?: string | null
+          constructora?: string | null
           direccion?: string | null
           codigo_postal?: string | null
           provincia_codigo: string
@@ -113,6 +132,7 @@ export interface Database {
           notas?: string | null
           estado_obra?: string | null
           estado_registro?: EstadoRegistro
+          motivo_registro?: string | null
           comercial_id: string
           latitud?: number | null
           longitud?: number | null
@@ -121,6 +141,8 @@ export interface Database {
           id?: string
           nombre_obra?: string
           jefe_obra?: string | null
+          promotora?: string | null
+          constructora?: string | null
           direccion?: string | null
           codigo_postal?: string | null
           provincia_codigo?: string
@@ -133,11 +155,36 @@ export interface Database {
           notas?: string | null
           estado_obra?: string | null
           estado_registro?: EstadoRegistro
+          motivo_registro?: string | null
           comercial_id?: string
           latitud?: number | null
           longitud?: number | null
           creado_en?: string
           actualizado_en?: string
+        }
+        Relationships: []
+      }
+      visitas: {
+        Row: {
+          id: string
+          obra_id: string
+          comercial_id: string
+          fecha: string
+          con_quien: string | null
+          resultado: string | null
+          creado_en: string
+        }
+        Insert: {
+          obra_id: string
+          comercial_id?: string
+          fecha: string
+          con_quien?: string | null
+          resultado?: string | null
+        }
+        Update: {
+          fecha?: string
+          con_quien?: string | null
+          resultado?: string | null
         }
         Relationships: []
       }
@@ -169,4 +216,6 @@ export type ComercialProvincia = Database['public']['Tables']['comercial_provinc
 export type Obra = Database['public']['Tables']['obras']['Row']
 export type ObraInsert = Database['public']['Tables']['obras']['Insert']
 export type ObraUpdate = Database['public']['Tables']['obras']['Update']
+export type Visita = Database['public']['Tables']['visitas']['Row']
+export type VisitaInsert = Database['public']['Tables']['visitas']['Insert']
 export type ObrasPorProvincia = Database['public']['Functions']['obras_por_provincia']['Returns'][number]

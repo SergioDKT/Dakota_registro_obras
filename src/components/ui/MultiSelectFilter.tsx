@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search, Check, X } from 'lucide-react'
 import { cn, normalizeStr } from '../../lib/utils'
+import { usePopoverPosition } from '../../hooks/usePopoverPosition'
 import { Input } from './Input'
 
 export interface MultiSelectOption {
@@ -10,10 +11,14 @@ export interface MultiSelectOption {
   meta?: string
 }
 
+const PANEL_WIDTH = 288 // w-72
+
 interface MultiSelectFilterProps {
   options: MultiSelectOption[]
   selected: Set<string>
   onChange: (next: Set<string>) => void
+  /** Título de la dimensión, en la fila bajo el buscador (p. ej. "Comerciales"). */
+  titulo: string
   labelTodos: string
   nounSingular: string
   nounPlural: string
@@ -24,12 +29,16 @@ interface MultiSelectFilterProps {
  * Desplegable con buscador y selección múltiple. Generalización de lo que
  * antes era `ComercialFilter` (mismo comportamiento: click-fuera/Escape,
  * buscador, pastilla de recuento), reutilizable para cualquier dimensión de
- * filtro (comercial, provincia, estado…).
+ * filtro (comercial, provincia, estado…). El panel se posiciona con
+ * `position: fixed` (vía `usePopoverPosition`, igual que ColumnPicker/
+ * SortPicker) en vez de `absolute`, para no quedar recortado por contenedores
+ * con scroll propio (p. ej. el cuerpo de un `Modal`).
  */
 export function MultiSelectFilter({
   options,
   selected,
   onChange,
+  titulo,
   labelTodos,
   nounSingular,
   nounPlural,
@@ -38,6 +47,8 @@ export function MultiSelectFilter({
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const ref = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const posicion = usePopoverPosition(buttonRef, open, PANEL_WIDTH)
 
   const close = () => { setOpen(false); setQuery('') }
 
@@ -78,6 +89,7 @@ export function MultiSelectFilter({
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
         aria-haspopup="listbox"
@@ -93,8 +105,11 @@ export function MultiSelectFilter({
         <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-150', open && 'rotate-180')} />
       </button>
 
-      {open && (
-        <div className="absolute z-20 mt-1.5 w-72 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]">
+      {open && posicion && (
+        <div
+          style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: PANEL_WIDTH }}
+          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+        >
           <div className="p-2 border-b border-[var(--color-border)]">
             <Input
               autoFocus
@@ -106,16 +121,24 @@ export function MultiSelectFilter({
             />
           </div>
 
-          {selected.size > 0 && (
+          {/* Altura y bordes siempre reservados (visibility en el botón, no en el
+              contenedor) para que aparecer/desaparecer no desplace la lista de
+              opciones ni mueva las líneas divisorias que la rodean. */}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--color-border)]">
+            <span className="text-[12px] font-medium text-[var(--color-muted)]">{titulo}</span>
             <button
               type="button"
               onClick={() => onChange(new Set())}
-              className="w-full flex items-center gap-1.5 px-3 py-2 text-[12px] text-[var(--color-muted)] hover:text-[var(--color-error)] hover:bg-[var(--color-error-bg)] transition-colors border-b border-[var(--color-border)]"
+              disabled={selected.size === 0}
+              className={cn(
+                'flex items-center gap-1.5 text-[12px] text-[var(--color-muted)] transition-colors',
+                selected.size > 0 ? 'hover:text-[var(--color-error)]' : 'invisible'
+              )}
             >
               <X className="h-3.5 w-3.5" />
               Quitar filtro ({selected.size})
             </button>
-          )}
+          </div>
 
           <div className="max-h-64 overflow-y-auto py-1" role="listbox" aria-multiselectable="true">
             {filtrados.length === 0 ? (

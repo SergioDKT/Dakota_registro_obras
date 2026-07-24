@@ -100,18 +100,3 @@ export async function comprimirFoto(file: File, maxPx = 1600, quality = 0.6): Pr
     img.src = objectUrl
   })
 }
-
-/** Similitud simple entre dos strings (umbral ≥ 0.6 = probable duplicado) */
-export function similarityScore(a: string, b: string): number {
-  const na = normalizeStr(a)
-  const nb = normalizeStr(b)
-  if (na === nb) return 1
-  if (na.length < 3 || nb.length < 3) return 0
-  if (na.includes(nb) || nb.includes(na)) return 0.9
-  // Bigrams
-  const bigrams = (s: string) => new Set(Array.from({ length: s.length - 1 }, (_, i) => s.slice(i, i + 2)))
-  const bg1 = bigrams(na)
-  const bg2 = bigrams(nb)
-  const intersection = [...bg1].filter(b => bg2.has(b)).length
-  return (2 * intersection) / (bg1.size + bg2.size)
-}

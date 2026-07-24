@@ -18,6 +18,20 @@ const ESTADO_RANGO: Record<EstadoObra, number> = {
   finalizada: 3,
 }
 
+/**
+ * `creado_en` es un timestamp con precisión de milisegundo — dos obras casi
+ * nunca comparten el mismo valor exacto, así que ordenar por él tal cual
+ * ordena siempre por completo por sí solo y un segundo criterio (p. ej.
+ * comercial) nunca llega a desempatar nada. En pantalla solo se ve la fecha
+ * (sin hora, vía `formatDate`), así que aquí se trunca al día en zona
+ * horaria local (misma zona que usa `formatDate`) para que "mismo día
+ * visible" empate de verdad y el resto de criterios puedan aplicar.
+ */
+export function claveDiaLocal(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export const CAMPOS_ORDEN: Record<CampoOrdenId, CampoOrdenDef> = {
   nombre: {
     label: 'Obra',
@@ -37,7 +51,7 @@ export const CAMPOS_ORDEN: Record<CampoOrdenId, CampoOrdenDef> = {
   },
   fecha_registro: {
     label: 'Fecha de registro',
-    valor: obra => obra.creado_en,
+    valor: obra => claveDiaLocal(obra.creado_en),
   },
   estado: {
     label: 'Estado',

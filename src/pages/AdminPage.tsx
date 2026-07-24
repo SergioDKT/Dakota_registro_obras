@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building2, TrendingUp, Map as MapIcon, Users, Award, AlertTriangle, Download } from 'lucide-react'
+import { Building2, TrendingUp, Map as MapIcon, Users, Award, AlertTriangle, Download, Footprints } from 'lucide-react'
 import { useAuth } from '../hooks/useAuthContext'
 import { useAdminAnalytics, type AdminAnalyticsFiltros } from '../hooks/useAdminAnalytics'
 import { calcularPeriodo, aInputDate, type PeriodoValue } from '../lib/periodo'
 import { filasACsv, descargarCsv } from '../lib/csv'
-import { formatDate } from '../lib/utils'
+import { cn, formatDate } from '../lib/utils'
 import { Layout, PageHeader } from '../components/Layout'
 import { Card, CardHeader, CardBody } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -48,11 +48,14 @@ export function AdminPage() {
     rankingComerciales,
     distribucionEstados,
     serie,
+    serieVisitas,
     obrasExportables,
     opcionesComerciales,
     opcionesProvincias,
     opcionesEstados,
   } = useAdminAnalytics(periodo, filtros)
+
+  const [metricaGrafica, setMetricaGrafica] = useState<'obras' | 'visitas'>('obras')
 
   if (!isAdmin) return null
 
@@ -89,6 +92,7 @@ export function AdminPage() {
             options={opcionesComerciales}
             selected={comercialesSel}
             onChange={setComercialesSel}
+            titulo="Comerciales"
             labelTodos="Todos los comerciales"
             nounSingular="comercial"
             nounPlural="comerciales"
@@ -98,6 +102,7 @@ export function AdminPage() {
             options={opcionesProvincias}
             selected={provinciasSel}
             onChange={setProvinciasSel}
+            titulo="Provincias"
             labelTodos="Todas las provincias"
             nounSingular="provincia"
             nounPlural="provincias"
@@ -107,6 +112,7 @@ export function AdminPage() {
             options={opcionesEstados}
             selected={estadosSel}
             onChange={setEstadosSel}
+            titulo="Estados"
             labelTodos="Todos los estados"
             nounSingular="estado"
             nounPlural="estados"
@@ -127,12 +133,18 @@ export function AdminPage() {
       {!loading && !error && (
         <>
           {/* KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
             <KpiCard
               label="Total obras"
               valor={kpis.totalObras.valor}
               delta={kpis.totalObras.delta}
               icon={Building2}
+            />
+            <KpiCard
+              label="Visitas"
+              valor={kpis.visitas.valor}
+              delta={kpis.visitas.delta}
+              icon={Footprints}
             />
             <KpiCard
               label="Ritmo"
@@ -167,11 +179,29 @@ export function AdminPage() {
           {/* Evolución temporal */}
           <Card className="mb-5">
             <CardHeader>
-              <h3 className="text-[14px] font-semibold text-[var(--color-text)]">Evolución</h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[14px] font-semibold text-[var(--color-text)]">Evolución</h3>
+                <div className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5" role="group" aria-label="Métrica de la gráfica">
+                  {(['obras', 'visitas'] as const).map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={metricaGrafica === m}
+                      onClick={() => setMetricaGrafica(m)}
+                      className={cn(
+                        'px-3 py-1 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
+                        metricaGrafica === m ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]',
+                      )}
+                    >
+                      {m === 'obras' ? 'Obras registradas' : 'Visitas'}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </CardHeader>
             <CardBody>
               <TrendChart
-                serie={serie}
+                serie={metricaGrafica === 'visitas' ? serieVisitas : serie}
                 comercialesSeleccionados={comercialesSel}
                 provinciasSeleccionadas={provinciasSel}
                 opcionesComerciales={opcionesComerciales}

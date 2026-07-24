@@ -1,11 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 import { calcularPeriodo, type PeriodoModo, type PeriodoValue } from '../../lib/periodo'
 import { Input } from '../ui/Input'
+import { Collapse } from '../ui/Collapse'
 
 interface PeriodoSelectorProps {
   value: PeriodoValue
   onChange: (next: PeriodoValue) => void
+  /**
+   * Contenido extra (p. ej. el selector "Filtrar fecha por" del modal de
+   * exportación) en su propia fila, justo debajo de "Desde"/"Hasta", visible
+   * siempre que el modo no sea "todo".
+   */
+  contenidoFila?: ReactNode
 }
 
 const OPCIONES: { modo: PeriodoModo; etiqueta: string }[] = [
@@ -23,7 +30,7 @@ const OPCIONES: { modo: PeriodoModo; etiqueta: string }[] = [
  * periodo anterior (misma duración, inmediatamente anterior) vive en
  * `calcularPeriodo` (`src/lib/periodo.ts`), reutilizable fuera del componente.
  */
-export function PeriodoSelector({ value, onChange }: PeriodoSelectorProps) {
+export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelectorProps) {
   const [modoActivo, setModoActivo] = useState<PeriodoModo>(value.modo)
   const [inicioInput, setInicioInput] = useState('')
   const [finInput, setFinInput] = useState('')
@@ -49,7 +56,7 @@ export function PeriodoSelector({ value, onChange }: PeriodoSelectorProps) {
   )
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <div className="flex flex-col items-start">
       <div className="inline-flex flex-wrap rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5" role="group" aria-label="Periodo">
         {OPCIONES.map(o => (
           <button
@@ -67,27 +74,35 @@ export function PeriodoSelector({ value, onChange }: PeriodoSelectorProps) {
         ))}
       </div>
 
-      {modoActivo === 'personalizado' && (
-        <div className="flex items-center gap-2">
+      <Collapse open={modoActivo === 'personalizado'}>
+        <div className="flex items-end gap-2">
           <Input
             type="date"
-            aria-label="Fecha de inicio"
+            label="Desde"
+            labelClassName="text-[12px] font-medium text-[var(--color-muted)]"
             value={inicioInput}
             max={finInput || undefined}
             onChange={e => actualizarPersonalizado(e.target.value, finInput)}
           />
-          <span className="text-[13px] text-[var(--color-muted)]">→</span>
+          <span className="pb-2.5 text-[13px] text-[var(--color-muted)]">→</span>
           <Input
             type="date"
-            aria-label="Fecha de fin"
+            label="Hasta"
+            labelClassName="text-[12px] font-medium text-[var(--color-muted)]"
             value={finInput}
             min={inicioInput || undefined}
             onChange={e => actualizarPersonalizado(inicioInput, e.target.value)}
           />
           {!fechasPersonalizadoValidas && (inicioInput || finInput) && (
-            <span className="text-[12px] text-[var(--color-error)]">Rango incompleto</span>
+            <span className="pb-2.5 text-[12px] text-[var(--color-error)]">Rango incompleto</span>
           )}
         </div>
+      </Collapse>
+
+      {contenidoFila && (
+        <Collapse open={modoActivo !== 'todo'}>
+          <div>{contenidoFila}</div>
+        </Collapse>
       )}
     </div>
   )

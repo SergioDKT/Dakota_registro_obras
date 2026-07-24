@@ -27,6 +27,8 @@ export function NuevaObraPage() {
   const [form, setForm] = useState({
     nombre_obra: '',
     jefe_obra: '',
+    promotora: '',
+    constructora: '',
     direccion: '',
     codigo_postal: '',
     provincia_codigo: provincias[0]?.codigo ?? '',
@@ -118,6 +120,8 @@ export function NuevaObraPage() {
     const payload: ObraInsert = {
       nombre_obra: form.nombre_obra.trim(),
       jefe_obra: form.jefe_obra.trim() || null,
+      promotora: form.promotora.trim() || null,
+      constructora: form.constructora.trim() || null,
       direccion: form.direccion.trim() || null,
       codigo_postal: form.codigo_postal.trim() || null,
       provincia_codigo: form.provincia_codigo,
@@ -125,7 +129,6 @@ export function NuevaObraPage() {
       productos_prescritos: form.productos_prescritos.trim() || null,
       plazo_ejecucion: form.plazo_ejecucion.trim() || null,
       almacen_sugerido: form.almacen_sugerido.trim() || null,
-      fecha_visita: form.fecha_visita || null,
       notas: form.notas.trim() || null,
       estado_obra: (form.estado_obra as EstadoObra) || null,
       estado_registro: 'activa',
@@ -141,6 +144,11 @@ export function NuevaObraPage() {
       setSaveError('Error al guardar la obra: ' + error.message)
       setSaving(false)
       return
+    }
+
+    // Primera visita: un trigger sincroniza obras.fecha_visita a partir de ella.
+    if (form.fecha_visita) {
+      await supabase.from('visitas').insert({ obra_id: data.id, fecha: form.fecha_visita })
     }
 
     navigate(`/obras/${data.id}`)
@@ -198,6 +206,18 @@ export function NuevaObraPage() {
               value={form.contacto}
               onChange={set('contacto')}
               placeholder="Teléfono o email"
+            />
+            <Input
+              label="Promotora"
+              value={form.promotora}
+              onChange={set('promotora')}
+              placeholder="Empresa promotora"
+            />
+            <Input
+              label="Constructora"
+              value={form.constructora}
+              onChange={set('constructora')}
+              placeholder="Empresa constructora"
             />
             <Input
               label="Dirección"
@@ -259,7 +279,7 @@ export function NuevaObraPage() {
               placeholder="Distribuidor o almacén"
             />
             <Input
-              label="Fecha de la visita"
+              label="Fecha de la primera visita"
               type="date"
               value={form.fecha_visita}
               onChange={set('fecha_visita')}

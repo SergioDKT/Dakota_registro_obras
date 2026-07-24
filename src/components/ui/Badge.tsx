@@ -1,6 +1,6 @@
 import { type HTMLAttributes, useState } from 'react'
 import { cn } from '../../lib/utils'
-import { estadoObraIconMap } from '../../lib/estadoObra'
+import { estadoObraIconMap, ESTADO_REGISTRO_LABEL } from '../../lib/estadoObra'
 import { colorDeComercial } from '../../lib/paleta'
 import type { EstadoObra, EstadoRegistro, RolComercial } from '../../types/database'
 
@@ -40,10 +40,10 @@ const estadoObraMap: Record<EstadoObra, { label: string; variant: BadgeProps['va
   pausada:      { label: 'Pausada',      variant: 'warning' },
 }
 
-const estadoRegistroMap: Record<EstadoRegistro, { label: string; variant: BadgeProps['variant'] }> = {
-  activa:  { label: 'Activa',  variant: 'primary' },
-  ganada:  { label: 'Ganada',  variant: 'success' },
-  perdida: { label: 'Perdida', variant: 'error' },
+const estadoRegistroVariante: Record<EstadoRegistro, BadgeProps['variant']> = {
+  activa:  'primary',
+  ganada:  'success',
+  perdida: 'error',
 }
 
 const estadoObraColor: Record<EstadoObra, string> = {
@@ -102,8 +102,7 @@ export function EstadoObraIcon({ estado }: { estado: EstadoObra | null }) {
 
 export function EstadoRegistroBadge({ estado }: { estado: EstadoRegistro | null }) {
   if (!estado) return null
-  const { label, variant } = estadoRegistroMap[estado] ?? { label: estado, variant: 'default' as const }
-  return <Badge variant={variant}>{label}</Badge>
+  return <Badge variant={estadoRegistroVariante[estado] ?? 'default'}>{ESTADO_REGISTRO_LABEL[estado] ?? estado}</Badge>
 }
 
 /**

@@ -1,23 +1,25 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Filter, Building2, LayoutGrid, List } from 'lucide-react'
+import { Plus, Search, Building2, LayoutGrid, List, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuthContext'
-import type { Obra } from '../types/database'
+import type { Obra, FiltroObras } from '../types/database'
 import { ObraCard } from '../components/ObraCard'
 import { ObraTable } from '../components/ObraTable'
 import { ObraPreviewModal } from '../components/ObraPreviewModal'
+import { ExportObrasModal } from '../components/ExportObrasModal'
 import { Layout, PageHeader, EmptyState } from '../components/Layout'
 import type { ModalOrigin } from '../components/ui/Modal'
 import { Input } from '../components/ui/Input'
-import { Select } from '../components/ui/Select'
 import { Button } from '../components/ui/Button'
 import { PageSpinner } from '../components/ui/Spinner'
 import { Pagination } from '../components/ui/Pagination'
 import { ColumnPicker } from '../components/ui/ColumnPicker'
 import { SortPicker } from '../components/ui/SortPicker'
+import { FilterPicker } from '../components/ui/FilterPicker'
 import { sanitizarColumnasObra } from '../lib/obraTableColumns'
 import { compararObras, sanitizarOrdenObras } from '../lib/obraOrden'
+import { aplicarFiltroObras, contarCondicionesActivas, sanitizarFiltroObras } from '../lib/obraFiltros'
 import { normalizeStr, cn } from '../lib/utils'
 
 type VistaObras = 'grid' | 'lista'
@@ -45,8 +47,15 @@ type ObraConRelaciones = Obra & {
   provincias: { nombre: string } | null
 }
 
+// Filtro derivado del deep-link `?provincia=XX` (p. ej. al llegar desde el Mapa de obras) —
+// intención explícita e inmediata del clic, así que sustituye (no se combina con) el filtro
+// guardado en preferencias, y no se persiste hasta que el usuario lo edite.
+function filtroDesdeProvinciaUrl(codigo: string): FiltroObras {
+  return { conector: 'y', condiciones: [{ campo: 'provincia', operador: 'es', valor: codigo }] }
+}
+
 export function ObrasListPage() {
-  const { provincias, isAdmin, comercial, actualizarPreferencias } = useAuth()
+  const { comercial, actualizarPreferencias } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -54,13 +63,18 @@ export function ObrasListPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  // Provincia inicial desde la URL (?provincia=XX), p. ej. al llegar desde el Mapa de obras.
-  const [filterProvincia, setFilterProvincia] = useState<string>(searchParams.get('provincia') ?? '')
+  const [filtro, setFiltro] = useState<FiltroObras>(() => {
+    const provinciaUrlInicial = searchParams.get('provincia')
+    return provinciaUrlInicial
+      ? filtroDesdeProvinciaUrl(provinciaUrlInicial)
+      : sanitizarFiltroObras(comercial?.preferencias?.obras_filtros)
+  })
   const [vista, setVistaState] = useState<VistaObras>(
     () => (localStorage.getItem(VISTA_STORAGE_KEY) as VistaObras) ?? 'grid'
   )
   const [pageSize, setPageSizeState] = useState(() => readPageSize(vista))
   const [page, setPage] = useState(1)
+  const [exportOpen, setExportOpen] = useState(false)
 
   // La página vuelve a 1 en el mismo gesto que cambia vista/tamaño/búsqueda/filtro/orden
   // (no reaccionando a esos cambios desde un efecto aparte): son acciones discretas del
@@ -79,7 +93,18 @@ export function ObrasListPage() {
     setPage(1)
   }
   const cambiarSearch = (next: string) => { setSearch(next); setPage(1) }
-  const cambiarFilterProvincia = (next: string) => { setFilterProvincia(next); setPage(1) }
+
+  // Debounce (no una RPC por tecla/click): `actualizarPreferencias` hace un update
+  // optimista + llamada a la RPC en cada invocación.
+  const persistFiltroTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cambiarFiltro = (next: FiltroObras) => {
+    setFiltro(next)
+    setPage(1)
+    clearTimeout(persistFiltroTimeout.current)
+    persistFiltroTimeout.current = setTimeout(() => {
+      actualizarPreferencias({ ...comercial?.preferencias, obras_filtros: next })
+    }, 800)
+  }
 
   useEffect(() => {
     let active = true
@@ -90,7 +115,7 @@ export function ObrasListPage() {
 
       const query = supabase
         .from('obras')
-        .select('*, comerciales(nombre, rol, color), provincias(nombre)')
+        .select('*, comerciales(nombre, rol, color), provincias(nombre), visitas(count)')
         .order('creado_en', { ascending: false })
 
       const { data, error: err } = await query
@@ -110,18 +135,15 @@ export function ObrasListPage() {
 
   const obrasFiltradas = useMemo(() => {
     const q = normalizeStr(search.trim())
-    return obras.filter(obra => {
-      const matchProv = !filterProvincia || obra.provincia_codigo === filterProvincia
-      if (!matchProv) return false
-      if (!q) return true
-      return (
-        normalizeStr(obra.nombre_obra).includes(q) ||
-        normalizeStr(obra.direccion ?? '').includes(q) ||
-        normalizeStr(obra.jefe_obra ?? '').includes(q) ||
-        normalizeStr(obra.provincias?.nombre ?? '').includes(q)
-      )
-    })
-  }, [obras, search, filterProvincia])
+    const conFiltro = aplicarFiltroObras(obras, filtro)
+    if (!q) return conFiltro
+    return conFiltro.filter(obra =>
+      normalizeStr(obra.nombre_obra).includes(q) ||
+      normalizeStr(obra.direccion ?? '').includes(q) ||
+      normalizeStr(obra.jefe_obra ?? '').includes(q) ||
+      normalizeStr(obra.provincias?.nombre ?? '').includes(q)
+    )
+  }, [obras, search, filtro])
 
   const criteriosOrden = useMemo(
     () => sanitizarOrdenObras(comercial?.preferencias?.obras_tabla_orden),
@@ -143,8 +165,6 @@ export function ObrasListPage() {
     () => obrasOrdenadas.slice((pageActual - 1) * pageSize, pageActual * pageSize),
     [obrasOrdenadas, pageActual, pageSize]
   )
-
-  const showProvinciaFilter = provincias.length > 1 || isAdmin
 
   const columnasTabla = useMemo(
     () => sanitizarColumnasObra(comercial?.preferencias?.obras_tabla_columnas),
@@ -206,26 +226,20 @@ export function ObrasListPage() {
           className="sm:max-w-xs"
           aria-label="Buscar obras"
         />
-        {showProvinciaFilter && (
-          <div className="flex items-center gap-2 sm:max-w-[200px] w-full">
-            <Filter className="h-4 w-4 text-[var(--color-muted)] shrink-0" />
-            <Select
-              value={filterProvincia}
-              onChange={e => cambiarFilterProvincia(e.target.value)}
-              aria-label="Filtrar por provincia"
-            >
-              <option value="">Todas las provincias</option>
-              {(isAdmin
-                ? [...new Map(obras.map(o => [o.provincia_codigo, o.provincias?.nombre ?? o.provincia_codigo])).entries()]
-                : provincias.map(p => [p.codigo, p.nombre] as [string, string])
-              ).map(([codigo, nombre]) => (
-                <option key={codigo} value={codigo}>{nombre}</option>
-              ))}
-            </Select>
-          </div>
-        )}
-
         <div className="flex items-center gap-2 sm:ml-auto">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setExportOpen(true)}
+            disabled={loading || obras.length === 0}
+            aria-label="Exportar CSV"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">Exportar CSV</span>
+          </Button>
+
+          <FilterPicker filtro={filtro} onChange={cambiarFiltro} obras={obras} />
+
           <SortPicker criterios={criteriosOrden} onChange={handleOrdenChange} />
 
           <ColumnPicker columnas={columnasTabla} onChange={handleColumnasChange} disabled={vista !== 'lista'} />
@@ -276,14 +290,14 @@ export function ObrasListPage() {
       {!loading && !error && obrasFiltradas.length === 0 && (
         <EmptyState
           icon={Building2}
-          title={search || filterProvincia ? 'Sin resultados' : 'Aún no hay obras registradas'}
+          title={search || contarCondicionesActivas(filtro) > 0 ? 'Sin resultados' : 'Aún no hay obras registradas'}
           description={
-            search || filterProvincia
+            search || contarCondicionesActivas(filtro) > 0
               ? 'Prueba con otros términos de búsqueda o cambia el filtro.'
               : 'Pulsa "Nueva obra" para registrar la primera prescripción.'
           }
           action={
-            !search && !filterProvincia ? (
+            !search && contarCondicionesActivas(filtro) === 0 ? (
               <Button onClick={() => navigate('/obras/nueva')}>
                 <Plus className="h-4 w-4" />
                 Nueva obra
@@ -326,6 +340,7 @@ export function ObrasListPage() {
       </button>
 
       {previewObra && <ObraPreviewModal obra={previewObra} onClose={cerrarPreview} origin={previewOrigin} />}
+      {exportOpen && <ExportObrasModal obras={obras} onClose={() => setExportOpen(false)} />}
     </Layout>
   )
 }

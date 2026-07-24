@@ -26,13 +26,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: { cacheName: 'supabase-cache', expiration: { maxEntries: 50, maxAgeSeconds: 300 } },
-          },
-        ],
+        // Las llamadas a Supabase (auth + datos) NO deben pasar por el service worker en absoluto:
+        // ni para cachearlas (la clave de Workbox es solo la URL, sin distinguir el header Authorization —
+        // puede servir datos de otro token/sesión, p. ej. tras un logout+login rápido sin recargar) ni
+        // para nada más — se comprobó que interceptarlas (incluso con NetworkOnly, sin caché real) ya
+        // bastaba para que un logout+login en la misma pestaña dejara la sesión en un estado inconsistente.
+        runtimeCaching: [],
       },
     }),
   ],
