@@ -50,7 +50,7 @@ export function DetalleObraPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { comercial, isAdmin } = useAuth()
+  const { comercial, isAdmin, provincias } = useAuth()
 
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/obras'))
 
@@ -103,6 +103,8 @@ export function DetalleObraPage() {
       estado_obra: obra.estado_obra,
       estado_registro: obra.estado_registro,
       motivo_registro: obra.motivo_registro,
+      // Solo un admin puede corregir la provincia (p. ej. una obra dada de alta en la provincia equivocada).
+      ...(isAdmin && { provincia_codigo: obra.provincia_codigo }),
     })
     setEditing(true)
   }
@@ -163,16 +165,19 @@ export function DetalleObraPage() {
       }
     }
 
-    // Si cambió la dirección o el CP, re-geocodificar (best-effort).
+    // Si cambió la dirección, el CP o la provincia, re-geocodificar (best-effort).
     const coordsUpdate: Pick<ObraUpdate, 'latitud' | 'longitud'> = {}
     const dirChanged = (editForm.direccion ?? '') !== (obra?.direccion ?? '')
     const cpChanged = (editForm.codigo_postal ?? '') !== (obra?.codigo_postal ?? '')
-    if (dirChanged || cpChanged) {
+    const provChanged = editForm.provincia_codigo != null && editForm.provincia_codigo !== obra?.provincia_codigo
+    if (dirChanged || cpChanged || provChanged) {
       const coords = await geocodeObra({
         nombre_obra: editForm.nombre_obra ?? obra?.nombre_obra ?? null,
         direccion: editForm.direccion,
         codigo_postal: editForm.codigo_postal,
-        provincia_nombre: obra?.provincias?.nombre ?? null,
+        provincia_nombre: provChanged
+          ? provincias.find(p => p.codigo === editForm.provincia_codigo)?.nombre ?? null
+          : obra?.provincias?.nombre ?? null,
       })
       coordsUpdate.latitud = coords?.lat ?? null
       coordsUpdate.longitud = coords?.lng ?? null
@@ -270,6 +275,11 @@ export function DetalleObraPage() {
                   <Input label="Constructora" value={editForm.constructora ?? ''} onChange={e => setEditForm(f => ({ ...f, constructora: e.target.value }))} />
                   <Input label="Dirección" value={editForm.direccion ?? ''} onChange={e => setEditForm(f => ({ ...f, direccion: e.target.value }))} className="sm:col-span-2" />
                   <Input label="Código postal" value={editForm.codigo_postal ?? ''} onChange={e => setEditForm(f => ({ ...f, codigo_postal: e.target.value }))} maxLength={5} />
+                  {isAdmin && (
+                    <Select label="Provincia" value={editForm.provincia_codigo ?? ''} onChange={e => setEditForm(f => ({ ...f, provincia_codigo: e.target.value }))}>
+                      {provincias.map(p => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
+                    </Select>
+                  )}
                 </>
               ) : (
                 <>
@@ -303,11 +313,9 @@ export function DetalleObraPage() {
                   <div className="sm:col-span-2">
                     <Textarea label="Notas" value={editForm.notas ?? ''} onChange={e => setEditForm(f => ({ ...f, notas: e.target.value }))} rows={3} />
                   </div>
-                  {isAdmin && (
-                    <Select label="Estado del registro" value={editForm.estado_registro ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_registro: e.target.value as EstadoRegistro }))}>
-                      {ESTADO_REGISTRO_OPTS.map(v => <option key={v} value={v}>{ESTADO_REGISTRO_LABEL[v]}</option>)}
-                    </Select>
-                  )}
+                  <Select label="Estado del registro" value={editForm.estado_registro ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_registro: e.target.value as EstadoRegistro }))}>
+                    {ESTADO_REGISTRO_OPTS.map(v => <option key={v} value={v}>{ESTADO_REGISTRO_LABEL[v]}</option>)}
+                  </Select>
                   <div className="sm:col-span-2">
                     <Textarea
                       label="Motivo del estado del registro"

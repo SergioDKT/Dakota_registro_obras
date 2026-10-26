@@ -11,11 +11,15 @@ function escaparCampo(valor: string | number): string {
 
 /**
  * Construye un CSV (RFC4180) a partir de cabeceras + filas. Incluye BOM UTF-8
- * al inicio para que Excel muestre bien tildes/ñ sin configuración adicional.
+ * al inicio para que Excel muestre bien tildes/ñ sin configuración adicional,
+ * y una línea `sep=,` (directiva que Excel reconoce) para que use coma como
+ * separador aunque el sistema esté en configuración regional española (coma
+ * decimal → separador de lista `;` por defecto), que si no ignora las comillas
+ * y corta los campos por cualquier coma, incluida la de dentro del texto.
  */
 export function filasACsv(cabeceras: string[], filas: (string | number)[][]): string {
   const lineas = [cabeceras, ...filas].map(fila => fila.map(escaparCampo).join(','))
-  return BOM_UTF8 + lineas.join('\r\n')
+  return BOM_UTF8 + 'sep=,\r\n' + lineas.join('\r\n')
 }
 
 /** Dispara la descarga de un CSV ya construido, sin dependencias externas. */
