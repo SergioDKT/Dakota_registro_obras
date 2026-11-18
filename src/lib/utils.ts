@@ -41,6 +41,23 @@ export function formatDate(iso: string | null): string {
   return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+/** Formatea un importe a "12.500,00 €" (null si no hay importe) */
+export function formatEuros(n: number | null): string | null {
+  return n == null ? null : n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', useGrouping: true })
+}
+
+/**
+ * Lee un importe escrito a mano ("12.500,50", "12500.5", "1.000 €").
+ * Vacío → null; texto no numérico → NaN (el formulario lo marca como error).
+ */
+export function parseImporte(s: string): number | null {
+  let t = s.replace(/[\s€]/g, '')
+  if (!t) return null
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '') // "12.500" = doce mil quinientos
+  return /^\d+(\.\d+)?$/.test(t) ? Math.round(Number(t) * 100) / 100 : NaN
+}
+
 /** Trunca un texto a n caracteres */
 export function truncate(text: string, n = 80): string {
   return text.length > n ? text.slice(0, n) + '…' : text

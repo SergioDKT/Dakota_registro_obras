@@ -50,6 +50,8 @@ export function obrasACsv(obras: ObraConRelaciones[]): string {
     'Estado de obra',
     'Estado del registro',
     'Motivo del estado del registro',
+    'Importe ofertado (€)',
+    'Importe ganado (€)',
     'Fecha de registro',
     'Fecha de visita',
     'Promotora',
@@ -71,6 +73,9 @@ export function obrasACsv(obras: ObraConRelaciones[]): string {
     labelEstadoObra(o.estado_obra),
     ESTADO_REGISTRO_LABEL[o.estado_registro] ?? o.estado_registro,
     o.motivo_registro ?? '',
+    // Coma decimal y sin separador de miles: así Excel en español lo lee como número.
+    o.importe_ofertado?.toString().replace('.', ',') ?? '',
+    o.importe_ganado?.toString().replace('.', ',') ?? '',
     formatDate(o.creado_en),
     formatDate(o.fecha_visita),
     o.promotora ?? '',

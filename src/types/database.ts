@@ -108,6 +108,8 @@ export interface Database {
           estado_obra: string | null
           estado_registro: EstadoRegistro
           motivo_registro: string | null
+          importe_ofertado: number | null
+          importe_ganado: number | null
           comercial_id: string
           referencia: string
           latitud: number | null
@@ -133,6 +135,8 @@ export interface Database {
           estado_obra?: string | null
           estado_registro?: EstadoRegistro
           motivo_registro?: string | null
+          importe_ofertado?: number | null
+          importe_ganado?: number | null
           comercial_id: string
           latitud?: number | null
           longitud?: number | null
@@ -156,6 +160,8 @@ export interface Database {
           estado_obra?: string | null
           estado_registro?: EstadoRegistro
           motivo_registro?: string | null
+          importe_ofertado?: number | null
+          importe_ganado?: number | null
           comercial_id?: string
           latitud?: number | null
           longitud?: number | null

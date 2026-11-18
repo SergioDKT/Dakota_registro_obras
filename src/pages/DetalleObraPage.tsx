@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, ClipboardList, CheckCircle, Save, X, Trash2, AlertTriangle, Upload, Building2, HardHat } from 'lucide-react'
+import { ArrowLeft, Edit2, MapPin, User, Calendar, Phone, Package, Clock, Warehouse, FileText, ClipboardList, CheckCircle, Save, X, Trash2, AlertTriangle, Upload, Building2, HardHat, Euro } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuthContext'
 import type { Obra, EstadoObra, EstadoRegistro, ObraUpdate } from '../types/database'
-import { formatDate, comprimirFoto } from '../lib/utils'
+import { formatDate, comprimirFoto, formatEuros, parseImporte } from '../lib/utils'
 import { geocodeObra } from '../lib/geocode'
 import { Layout, PageHeader } from '../components/Layout'
 import { Select } from '../components/ui/Select'
@@ -62,6 +62,9 @@ export function DetalleObraPage() {
   const [editFoto, setEditFoto] = useState<File | null>(null)
   const [editFotoPreview, setEditFotoPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  // Los importes se editan como texto ("12.500,50") y se convierten a número al guardar.
+  const [importes, setImportes] = useState({ ofertado: '', ganado: '' })
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -106,10 +109,14 @@ export function DetalleObraPage() {
       // Solo un admin puede corregir la provincia (p. ej. una obra dada de alta en la provincia equivocada).
       ...(isAdmin && { provincia_codigo: obra.provincia_codigo }),
     })
+    setImportes({
+      ofertado: obra.importe_ofertado?.toString().replace('.', ',') ?? '',
+      ganado: obra.importe_ganado?.toString().replace('.', ',') ?? '',
+    })
     setEditing(true)
   }
 
-  const cancelEdit = () => { setEditing(false); setEditForm({}); setEditFoto(null); setEditFotoPreview(null) }
+  const cancelEdit = () => { setEditing(false); setSaveError(null); setEditForm({});setEditFoto(null); setEditFotoPreview(null) }
 
   // Entrada directa en modo edición desde el preview del listado (?editar=1).
   // Envuelto en una función nombrada (mismo patrón que el fetch de arriba) para
@@ -151,7 +158,16 @@ export function DetalleObraPage() {
 
   const saveEdit = async () => {
     if (!id || !comercial) return
+    const esGanada = editForm.estado_registro === 'ganada'
+    const importe_ofertado = parseImporte(importes.ofertado)
+    // El importe ganado solo tiene sentido en obras ganadas: en otro estado se borra.
+    const importe_ganado = esGanada ? parseImporte(importes.ganado) : null
+    if (Number.isNaN(importe_ofertado) || Number.isNaN(importe_ganado)) {
+      setSaveError('Revisa los importes: escribe un número válido, p. ej. 12.500,50')
+      return
+    }
     setSaving(true)
+    setSaveError(null)
 
     let foto_url = editForm.foto_url ?? null
     if (editFoto) {
@@ -183,8 +199,10 @@ export function DetalleObraPage() {
       coordsUpdate.longitud = coords?.lng ?? null
     }
 
-    const { error: err } = await supabase.from('obras').update({ ...editForm, ...coordsUpdate, foto_url } as ObraUpdate).eq('id', id)
-    if (!err) {
+    const { error: err } = await supabase.from('obras').update({ ...editForm, ...coordsUpdate, foto_url, importe_ofertado, importe_ganado } as ObraUpdate).eq('id', id)
+    if (err) {
+      setSaveError('No se pudieron guardar los cambios: ' + err.message)
+    } else {
       await fetchObra()
       setEditing(false)
       setEditForm({})
@@ -258,6 +276,12 @@ export function DetalleObraPage() {
         }
       />
 
+      {saveError && (
+        <div className="mb-5 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] border border-red-200 px-4 py-3 text-sm text-[var(--color-error)]">
+          {saveError}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Columna principal */}
         <div className="lg:col-span-2 space-y-5">
@@ -310,12 +334,31 @@ export function DetalleObraPage() {
                     <option value="">Sin especificar</option>
                     {ESTADO_OBRA_OPTS.map(v => <option key={v} value={v}>{estadoLabels[v]}</option>)}
                   </Select>
+                  <Input
+                    label="Importe ofertado (€)"
+                    inputMode="decimal"
+                    placeholder="Ej: 12.500,00"
+                    value={importes.ofertado}
+                    onChange={e => setImportes(i => ({ ...i, ofertado: e.target.value }))}
+                  />
                   <div className="sm:col-span-2">
                     <Textarea label="Notas" value={editForm.notas ?? ''} onChange={e => setEditForm(f => ({ ...f, notas: e.target.value }))} rows={3} />
                   </div>
                   <Select label="Estado del registro" value={editForm.estado_registro ?? ''} onChange={e => setEditForm(f => ({ ...f, estado_registro: e.target.value as EstadoRegistro }))}>
                     {ESTADO_REGISTRO_OPTS.map(v => <option key={v} value={v}>{ESTADO_REGISTRO_LABEL[v]}</option>)}
                   </Select>
+                  <Input
+                    label="Importe ganado (€)"
+                    inputMode="decimal"
+                    placeholder="Importe final de la obra"
+                    disabled={editForm.estado_registro !== 'ganada'}
+                    value={editForm.estado_registro === 'ganada' ? importes.ganado : ''}
+                    onChange={e => setImportes(i => ({ ...i, ganado: e.target.value }))}
+                    hint={editForm.estado_registro === 'ganada'
+                      ? 'Puede ser mayor o menor que el importe ofertado.'
+                      : 'Para indicar el importe ganado, cambia el estado del registro a «Obra ganada».'}
+                    className="disabled:bg-[var(--color-bg)] disabled:cursor-not-allowed disabled:opacity-60"
+                  />
                   <div className="sm:col-span-2">
                     <Textarea
                       label="Motivo del estado del registro"
@@ -332,6 +375,10 @@ export function DetalleObraPage() {
                   <Field icon={Clock} label="Plazo de ejecución" value={obra.plazo_ejecucion} />
                   <Field icon={Warehouse} label="Almacén sugerido" value={obra.almacen_sugerido} />
                   <Field icon={FileText} label="Notas" value={obra.notas} />
+                  <Field icon={Euro} label="Importe ofertado" value={formatEuros(obra.importe_ofertado)} />
+                  {obra.estado_registro === 'ganada' && (
+                    <Field icon={Euro} label="Importe ganado" value={formatEuros(obra.importe_ganado)} />
+                  )}
                   <Field icon={ClipboardList} label="Motivo del estado del registro" value={obra.motivo_registro} />
                 </>
               )}

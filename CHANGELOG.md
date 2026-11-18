@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.0.22 — 18 nov 2026
+
+- Nuevo campo "Importe ofertado (€)": el importe que se ha ofrecido a la obra. Se puede indicar al crear la obra o al editarla
+- Nuevo campo "Importe ganado (€)": el importe final con el que se ha cerrado la obra, sea mayor o menor que el ofertado. Solo se puede rellenar cuando el estado del registro es "Obra ganada"; en otro estado el campo se ve desactivado, con un aviso que lo explica
+- Si una obra deja de estar ganada, su importe ganado se borra al guardar
+- Los importes se pueden escribir como "12.500,50", "12500" o "1.000 €"; en la ficha se muestran en euros (p. ej. "12.500,50 €") y se incluyen en la exportación a CSV
+- Corregido: el "Motivo del estado del registro" no se guardaba. Además, si un guardado falla, ahora se muestra un aviso con el error en lugar de no hacer nada
+
 ## v0.0.21 — 24 jul 2026
 
 - El "Estado del registro" vuelve a estar visible: se puede añadir como columna en la vista de Lista (desde "Columnas") y aparece en la ficha de la obra, en su propio apartado dentro de "Información", separado del estado de la obra

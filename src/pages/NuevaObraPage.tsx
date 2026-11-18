@@ -4,7 +4,7 @@ import { ArrowLeft, Upload, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuthContext'
 import type { ObraInsert, EstadoObra } from '../types/database'
-import { provinciaDesdeCP, comprimirFoto } from '../lib/utils'
+import { provinciaDesdeCP, comprimirFoto, parseImporte } from '../lib/utils'
 import { geocodeObra } from '../lib/geocode'
 import { Layout, PageHeader } from '../components/Layout'
 import { Input } from '../components/ui/Input'
@@ -36,6 +36,7 @@ export function NuevaObraPage() {
     productos_prescritos: '',
     plazo_ejecucion: '',
     almacen_sugerido: '',
+    importe_ofertado: '',
     fecha_visita: '',
     notas: '',
     estado_obra: '' as EstadoObra | '',
@@ -74,6 +75,7 @@ export function NuevaObraPage() {
     const errs: typeof errors = {}
     if (!form.nombre_obra.trim()) errs.nombre_obra = 'El nombre de la obra es obligatorio.'
     if (!form.provincia_codigo) errs.provincia_codigo = 'Selecciona una provincia.'
+    if (Number.isNaN(parseImporte(form.importe_ofertado))) errs.importe_ofertado = 'Escribe un importe válido, p. ej. 12.500,50'
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -129,6 +131,7 @@ export function NuevaObraPage() {
       productos_prescritos: form.productos_prescritos.trim() || null,
       plazo_ejecucion: form.plazo_ejecucion.trim() || null,
       almacen_sugerido: form.almacen_sugerido.trim() || null,
+      importe_ofertado: parseImporte(form.importe_ofertado),
       notas: form.notas.trim() || null,
       estado_obra: (form.estado_obra as EstadoObra) || null,
       estado_registro: 'activa',
@@ -277,6 +280,14 @@ export function NuevaObraPage() {
               value={form.almacen_sugerido}
               onChange={set('almacen_sugerido')}
               placeholder="Distribuidor o almacén"
+            />
+            <Input
+              label="Importe ofertado (€)"
+              inputMode="decimal"
+              value={form.importe_ofertado}
+              onChange={set('importe_ofertado')}
+              placeholder="Ej: 12.500,00"
+              error={errors.importe_ofertado}
             />
             <Input
               label="Fecha de la primera visita"
