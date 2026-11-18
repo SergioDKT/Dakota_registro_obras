@@ -5,6 +5,7 @@ import { useAuth } from './hooks/useAuthContext'
 import { PageSpinner } from './components/ui/Spinner'
 import { DakotaLogo } from './components/ui/Logo'
 import { ShieldOff } from 'lucide-react'
+import { Avisos } from './components/Avisos'
 
 // Carga diferida de las páginas → cada ruta es un chunk independiente
 const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })))
@@ -12,6 +13,7 @@ const ObrasListPage = lazy(() => import('./pages/ObrasListPage').then(m => ({ de
 const NuevaObraPage = lazy(() => import('./pages/NuevaObraPage').then(m => ({ default: m.NuevaObraPage })))
 const DetalleObraPage = lazy(() => import('./pages/DetalleObraPage').then(m => ({ default: m.DetalleObraPage })))
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })))
+const RolesPage = lazy(() => import('./pages/RolesPage').then(m => ({ default: m.RolesPage })))
 const MapaPage = lazy(() => import('./pages/MapaPage').then(m => ({ default: m.MapaPage })))
 
 function UnauthorizedPage() {
@@ -49,6 +51,7 @@ function AppRoutes() {
         <Route path="/obras/:id" element={<RequireAuth><DetalleObraPage /></RequireAuth>} />
         <Route path="/mapa" element={<RequireAuth><MapaPage /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+        <Route path="/roles" element={<RequireAuth><RolesPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/obras" replace />} />
       </Routes>
     </Suspense>
@@ -60,6 +63,8 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        {/* Prototipo: avisos de guardado/error, fuera de las rutas para que sobrevivan al cambiar de página */}
+        <Avisos />
       </AuthProvider>
     </BrowserRouter>
   )

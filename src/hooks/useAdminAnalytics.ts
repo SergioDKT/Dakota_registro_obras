@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { cargar, leerCache } from '../lib/cacheDatos'
 import { colorDeComercial, COLOR_SIN_COMERCIAL } from '../lib/paleta'
 import { calcularDeltaAbs, calcularDeltaPct, type DeltaAbs, type DeltaPct } from '../lib/delta'
 import { estadoObraIconMap } from '../lib/estadoObra'
@@ -214,13 +215,15 @@ function construirRanking(
  * (mismo patrón que `MapaPage.tsx`, sin RPC nuevo).
  */
 export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalyticsFiltros) {
-  const [obras, setObras] = useState<ObraAnalytics[]>([])
-  const [visitas, setVisitas] = useState<VisitaAnalytics[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
   const sinPeriodoAnterior = periodo.modo === 'todo'
   const periodoKey = periodo.modo === 'todo' ? 'todo' : `${periodo.inicioAnterior.getTime()}-${periodo.fin.getTime()}`
+  // Prototipo: datos por periodo en caché compartida — al volver a Analíticas (o repetir un periodo) es instantáneo
+  const claveCache = `analiticas:${periodoKey}`
+  type DatosAnaliticas = { obras: ObraAnalytics[]; visitas: VisitaAnalytics[] }
+  const [obras, setObras] = useState<ObraAnalytics[]>(() => leerCache<DatosAnaliticas>(claveCache)?.obras ?? [])
+  const [visitas, setVisitas] = useState<VisitaAnalytics[]>(() => leerCache<DatosAnaliticas>(claveCache)?.visitas ?? [])
+  const [loading, setLoading] = useState(() => !leerCache(claveCache))
+  const [error, setError] = useState<string | null>(null)
   // Fijado al montar para no llamar a `Date.now()` dentro de los `useMemo` de abajo (deben ser puros).
   const [hoy] = useState(() => new Date())
 
@@ -228,25 +231,36 @@ export function useAdminAnalytics(periodo: PeriodoValue, filtros: AdminAnalytics
     let active = true
 
     async function fetchDatos() {
-      setLoading(true)
+      const enCache = leerCache<DatosAnaliticas>(claveCache)
+      if (enCache) { setObras(enCache.obras); setVisitas(enCache.visitas); setLoading(false) }
+      else setLoading(true)
       setError(null)
 
-      let obrasQuery = supabase.from('obras').select(OBRAS_ANALYTICS_SELECT)
-      let visitasQuery = supabase.from('visitas').select(VISITAS_ANALYTICS_SELECT)
-      if (periodo.modo !== 'todo') {
-        obrasQuery = obrasQuery.gte('creado_en', periodo.inicioAnterior.toISOString()).lte('creado_en', periodo.fin.toISOString())
-        visitasQuery = visitasQuery.gte('fecha', periodo.inicioAnterior.toISOString()).lte('fecha', periodo.fin.toISOString())
-      }
-      const [obrasRes, visitasRes] = await Promise.all([obrasQuery, visitasQuery])
-
-      if (!active) return
-      if (obrasRes.error || visitasRes.error) {
-        setError('No se pudieron cargar los datos del panel.')
-        setObras([])
-        setVisitas([])
-      } else {
-        setObras(mapearObras((obrasRes.data ?? []) as unknown as ObraAnalyticsRaw[]))
-        setVisitas(mapearVisitas((visitasRes.data ?? []) as unknown as VisitaAnalyticsRaw[]))
+      try {
+        const d = await cargar<DatosAnaliticas>(claveCache, async () => {
+          let obrasQuery = supabase.from('obras').select(OBRAS_ANALYTICS_SELECT)
+          let visitasQuery = supabase.from('visitas').select(VISITAS_ANALYTICS_SELECT)
+          if (periodo.modo !== 'todo') {
+            obrasQuery = obrasQuery.gte('creado_en', periodo.inicioAnterior.toISOString()).lte('creado_en', periodo.fin.toISOString())
+            visitasQuery = visitasQuery.gte('fecha', periodo.inicioAnterior.toISOString()).lte('fecha', periodo.fin.toISOString())
+          }
+          const [obrasRes, visitasRes] = await Promise.all([obrasQuery, visitasQuery])
+          if (obrasRes.error || visitasRes.error) throw new Error('analiticas')
+          return {
+            obras: mapearObras((obrasRes.data ?? []) as unknown as ObraAnalyticsRaw[]),
+            visitas: mapearVisitas((visitasRes.data ?? []) as unknown as VisitaAnalyticsRaw[]),
+          }
+        })
+        if (!active) return
+        setObras(d.obras)
+        setVisitas(d.visitas)
+      } catch {
+        if (!active) return
+        if (!enCache) {
+          setError('No se pudieron cargar los datos del panel.')
+          setObras([])
+          setVisitas([])
+        }
       }
       setLoading(false)
     }

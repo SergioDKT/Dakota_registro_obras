@@ -5,11 +5,12 @@ import { useAuth } from '../hooks/useAuthContext'
 import { useAdminAnalytics, type AdminAnalyticsFiltros } from '../hooks/useAdminAnalytics'
 import { calcularPeriodo, aInputDate, type PeriodoValue } from '../lib/periodo'
 import { filasACsv, descargarCsv } from '../lib/csv'
+import { avisar } from '../lib/avisos'
 import { cn, formatDate } from '../lib/utils'
 import { Layout, PageHeader } from '../components/Layout'
 import { Card, CardHeader, CardBody } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
-import { PageSpinner } from '../components/ui/Spinner'
+import { SkeletonAnaliticas } from '../components/ui/Skeleton'
 import { MultiSelectFilter } from '../components/ui/MultiSelectFilter'
 import { PeriodoSelector } from '../components/admin/PeriodoSelector'
 import { KpiCard } from '../components/admin/KpiCard'
@@ -68,13 +69,15 @@ export function AdminPage() {
       o.comercialNombre,
       o.estadoLabel,
     ])
-    descargarCsv(nombreArchivoExport(periodo), filasACsv(cabeceras, filas))
+    const archivo = nombreArchivoExport(periodo)
+    descargarCsv(archivo, filasACsv(cabeceras, filas))
+    avisar('ok', `${filas.length} ${filas.length === 1 ? 'obra exportada' : 'obras exportadas'}`, archivo)
   }
 
   return (
     <Layout>
       <PageHeader
-        title="Panel analítico"
+        title="Analíticas"
         subtitle="Zonas y comerciales que más rinden, tendencia temporal y comparación entre periodos"
         action={
           <Button variant="secondary" size="sm" onClick={exportarCsv} disabled={loading || obrasExportables.length === 0}>
@@ -121,7 +124,7 @@ export function AdminPage() {
         </div>
       </div>
 
-      {loading && <PageSpinner />}
+      {loading && <SkeletonAnaliticas />}
 
       {!loading && error && (
         <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-error)] bg-[var(--color-error-bg)] px-4 py-3 text-[13px] text-[var(--color-error)]">
@@ -133,7 +136,7 @@ export function AdminPage() {
       {!loading && !error && (
         <>
           {/* KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-5 py-1 mb-6">
             <KpiCard
               label="Total obras"
               valor={kpis.totalObras.valor}
@@ -181,7 +184,7 @@ export function AdminPage() {
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-[14px] font-semibold text-[var(--color-text)]">Evolución</h3>
-                <div className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5" role="group" aria-label="Métrica de la gráfica">
+                <div className="inline-flex rounded-[10px] bg-[#F5F5F5] p-0.5 gap-0.5" role="group" aria-label="Métrica de la gráfica">
                   {(['obras', 'visitas'] as const).map(m => (
                     <button
                       key={m}
@@ -189,8 +192,8 @@ export function AdminPage() {
                       aria-pressed={metricaGrafica === m}
                       onClick={() => setMetricaGrafica(m)}
                       className={cn(
-                        'px-3 py-1 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
-                        metricaGrafica === m ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]',
+                        'h-6 px-2.5 rounded-[var(--radius-md)] text-[12px] font-medium transition-colors duration-150',
+                        metricaGrafica === m ? 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]',
                       )}
                     >
                       {m === 'obras' ? 'Obras registradas' : 'Visitas'}

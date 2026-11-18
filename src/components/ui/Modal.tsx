@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
@@ -64,7 +65,9 @@ export function Modal({ title, onClose, children, footer, panelClassName, bodyCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return (
+  // Prototipo: el modal se pinta en <body> (portal). Así ningún contenedor con transformación, filtro o
+  // scroll propio puede desplazarlo: siempre queda centrado en la ventana.
+  return createPortal(
     <>
       {/* Fondo — solo lo justo para definir el plano superior, sin distraer */}
       <div className="fixed inset-0 z-50 bg-black/10" onClick={close} />
@@ -89,10 +92,10 @@ export function Modal({ title, onClose, children, footer, panelClassName, bodyCl
           )}
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--color-border)] shrink-0">
-            <h2 className="text-[15px] font-semibold text-[var(--color-text)]">{title}</h2>
+            <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.25px] text-[var(--color-text)]">{title}</h2>
             <button
               onClick={close}
-              className="text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
+              className="h-7 w-7 -mr-1.5 inline-flex items-center justify-center rounded-[var(--radius-md)] text-[var(--color-muted)] hover:bg-[var(--color-control-hover)] hover:text-[var(--color-text)] transition-colors"
               aria-label="Cerrar"
             >
               <X className="h-4 w-4" />
@@ -110,6 +113,7 @@ export function Modal({ title, onClose, children, footer, panelClassName, bodyCl
           )}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   )
 }

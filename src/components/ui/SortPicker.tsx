@@ -3,7 +3,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import type { CriterioOrden } from '../../types/database'
 import { CAMPOS_ORDEN, CAMPOS_ORDEN_LISTA, type CampoOrdenId } from '../../lib/obraOrden'
-import { SortableChecklist } from './SortableChecklist'
+import { SortableChecklist } from './SortableChecklistLazy'
 import { usePopoverPosition } from '../../hooks/usePopoverPosition'
 
 interface SortPickerProps {
@@ -63,10 +63,10 @@ export function SortPicker({ criterios, onChange }: SortPickerProps) {
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'flex items-center gap-1.5 h-7 rounded-[var(--radius-md)] px-2 text-[13px] font-medium transition-colors',
           open || criterios.length > 0
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <ArrowUpDown className="h-4 w-4" />
@@ -76,7 +76,7 @@ export function SortPicker({ criterios, onChange }: SortPickerProps) {
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: PANEL_WIDTH }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)]"
         >
           <SortableChecklist
             activeIds={activeIds}
@@ -93,7 +93,7 @@ export function SortPicker({ criterios, onChange }: SortPickerProps) {
                   type="button"
                   onClick={() => toggleDireccion(id)}
                   aria-label={`${LABELS[id]}: cambiar a ${direccionPorCampo.get(id) === 'asc' ? 'descendente' : 'ascendente'}`}
-                  className="flex items-center justify-center h-6 w-6 rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-text)] transition-colors"
+                  className="flex items-center justify-center h-6 w-6 rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-control-hover)] hover:text-[var(--color-text)] transition-colors"
                 >
                   {direccionPorCampo.get(id) === 'desc' ? <ArrowDown className="h-3.5 w-3.5" /> : <ArrowUp className="h-3.5 w-3.5" />}
                 </button>

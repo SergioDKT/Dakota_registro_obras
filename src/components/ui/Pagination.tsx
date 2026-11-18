@@ -42,9 +42,9 @@ export function Pagination({ page, totalItems, pageSize, pageSizeOptions, onPage
             disabled={page <= 1}
             aria-label="Página anterior"
             className={cn(
-              'inline-flex items-center justify-center h-8 w-8 rounded-[var(--radius-md)]',
-              'border border-[var(--color-border)] text-[var(--color-text)]',
-              'hover:bg-[var(--color-bg)] disabled:opacity-40 disabled:pointer-events-none',
+              'inline-flex items-center justify-center h-7 w-7 rounded-[var(--radius-md)]',
+              'bg-white shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)] text-[var(--color-text)]',
+              'hover:bg-[var(--color-control-hover)] disabled:opacity-40 disabled:pointer-events-none',
               'transition-colors duration-150'
             )}
           >
@@ -59,9 +59,9 @@ export function Pagination({ page, totalItems, pageSize, pageSizeOptions, onPage
             disabled={page >= totalPages}
             aria-label="Página siguiente"
             className={cn(
-              'inline-flex items-center justify-center h-8 w-8 rounded-[var(--radius-md)]',
-              'border border-[var(--color-border)] text-[var(--color-text)]',
-              'hover:bg-[var(--color-bg)] disabled:opacity-40 disabled:pointer-events-none',
+              'inline-flex items-center justify-center h-7 w-7 rounded-[var(--radius-md)]',
+              'bg-white shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)] text-[var(--color-text)]',
+              'hover:bg-[var(--color-control-hover)] disabled:opacity-40 disabled:pointer-events-none',
               'transition-colors duration-150'
             )}
           >

@@ -1,18 +1,19 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Building2, LayoutGrid, List, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuthContext'
 import type { Obra, FiltroObras } from '../types/database'
 import { ObraCard } from '../components/ObraCard'
-import { ObraTable } from '../components/ObraTable'
-import { ObraPreviewModal } from '../components/ObraPreviewModal'
-import { ExportObrasModal } from '../components/ExportObrasModal'
+import { ObraTable, ObraTableSkeleton } from '../components/ObraTable'
+// Prototipo: la vista previa y la exportación solo se descargan al abrirlas (o antes, en segundo plano)
+const ObraPreviewModal = lazy(() => import('../components/ObraPreviewModal').then(m => ({ default: m.ObraPreviewModal })))
+const ExportObrasModal = lazy(() => import('../components/ExportObrasModal').then(m => ({ default: m.ExportObrasModal })))
 import { Layout, PageHeader, EmptyState } from '../components/Layout'
 import type { ModalOrigin } from '../components/ui/Modal'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
-import { PageSpinner } from '../components/ui/Spinner'
+import { SkeletonTarjetas } from '../components/ui/Skeleton'
 import { Pagination } from '../components/ui/Pagination'
 import { ColumnPicker } from '../components/ui/ColumnPicker'
 import { SortPicker } from '../components/ui/SortPicker'
@@ -20,7 +21,7 @@ import { FilterPicker } from '../components/ui/FilterPicker'
 import { sanitizarColumnasObra } from '../lib/obraTableColumns'
 import { compararObras, sanitizarOrdenObras } from '../lib/obraOrden'
 import { aplicarFiltroObras, contarCondicionesActivas, sanitizarFiltroObras } from '../lib/obraFiltros'
-import { normalizeStr, cn } from '../lib/utils'
+import { normalizeStr, cn, formatDate } from '../lib/utils'
 
 type VistaObras = 'grid' | 'lista'
 const VISTA_STORAGE_KEY = 'obras-vista'
@@ -54,15 +55,46 @@ function filtroDesdeProvinciaUrl(codigo: string): FiltroObras {
   return { conector: 'y', condiciones: [{ campo: 'provincia', operador: 'es', valor: codigo }] }
 }
 
+/**
+ * Prototipo: caché en memoria de la lista (por usuario). Al volver de una ficha se pinta al
+ * instante con lo último cargado —misma página, búsqueda y scroll— y se refresca en segundo plano.
+ * Vive solo en esta pestaña; un logout/login de otro usuario no la reutiliza (clave = id).
+ */
+const cacheLista: { userId?: string; obras?: ObraConRelaciones[]; page?: number; search?: string; scrollY?: number } = {}
+
+/**
+ * Prototipo: además, la última lista se guarda en el dispositivo (por usuario). Al abrir la app se pinta
+ * al instante y, sin conexión, se sigue viendo con un aviso. Se borra al cerrar sesión (useAuth).
+ */
+const OBRAS_GUARDADAS_KEY = 'dk-obras' // useAuth la borra al cerrar sesión
+type ObrasGuardadas = { userId: string; guardadoEn: string; obras: ObraConRelaciones[] }
+function leerObrasGuardadas(userId: string | undefined): ObrasGuardadas | null {
+  if (!userId) return null
+  try {
+    const g = JSON.parse(localStorage.getItem(OBRAS_GUARDADAS_KEY) ?? 'null') as ObrasGuardadas | null
+    return g && g.userId === userId && Array.isArray(g.obras) ? g : null
+  } catch { return null }
+}
+function guardarObras(userId: string, obras: ObraConRelaciones[]) {
+  try { localStorage.setItem(OBRAS_GUARDADAS_KEY, JSON.stringify({ userId, guardadoEn: new Date().toISOString(), obras })) } catch { /* sin espacio: solo se pierde la apertura instantánea */ }
+}
+
 export function ObrasListPage() {
   const { comercial, actualizarPreferencias } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const [obras, setObras] = useState<ObraConRelaciones[]>([])
-  const [loading, setLoading] = useState(true)
+  const [cached] = useState(() => {
+    if (cacheLista.userId === comercial?.id && cacheLista.obras) return { ...cacheLista }
+    const g = leerObrasGuardadas(comercial?.id)
+    return g ? { obras: g.obras, page: undefined, search: undefined, scrollY: undefined, guardadoEn: g.guardadoEn } : null
+  })
+  // Fecha de la copia guardada que se está mostrando porque no se pudo actualizar (sin conexión)
+  const [sinConexionDesde, setSinConexionDesde] = useState<string | null>(null)
+  const [obras, setObras] = useState<ObraConRelaciones[]>(() => cached?.obras ?? [])
+  const [loading, setLoading] = useState(!cached)
   const [error, setError] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => cached?.search ?? '')
   const [filtro, setFiltro] = useState<FiltroObras>(() => {
     const provinciaUrlInicial = searchParams.get('provincia')
     return provinciaUrlInicial
@@ -73,7 +105,7 @@ export function ObrasListPage() {
     () => (localStorage.getItem(VISTA_STORAGE_KEY) as VistaObras) ?? 'grid'
   )
   const [pageSize, setPageSizeState] = useState(() => readPageSize(vista))
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(() => cached?.page ?? 1)
   const [exportOpen, setExportOpen] = useState(false)
 
   // La página vuelve a 1 en el mismo gesto que cambia vista/tamaño/búsqueda/filtro/orden
@@ -110,7 +142,8 @@ export function ObrasListPage() {
     let active = true
 
     async function fetchObras() {
-      setLoading(true)
+      // Con caché no se muestra el spinner: la lista ya está pintada y se actualiza al llegar los datos
+      if (!cached) setLoading(true)
       setError(null)
 
       const query = supabase
@@ -122,15 +155,35 @@ export function ObrasListPage() {
 
       if (!active) return
       if (err) {
-        setError('No se pudieron cargar las obras. Inténtalo de nuevo.')
+        if (!cached) setError('No se pudieron cargar las obras. Inténtalo de nuevo.')
+        else setSinConexionDesde(leerObrasGuardadas(comercial?.id)?.guardadoEn ?? new Date().toISOString())
       } else {
-        setObras((data ?? []) as unknown as ObraConRelaciones[])
+        const nuevas = (data ?? []) as unknown as ObraConRelaciones[]
+        setObras(nuevas)
+        setSinConexionDesde(null)
+        if (comercial?.id) guardarObras(comercial.id, nuevas)
       }
       setLoading(false)
     }
 
     fetchObras()
     return () => { active = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Mantener la caché al día y recordar el scroll al salir (para volver al mismo punto)
+  useEffect(() => {
+    Object.assign(cacheLista, { userId: comercial?.id, obras, page, search })
+  }, [comercial?.id, obras, page, search])
+  useEffect(() => {
+    // El scroll vive en el panel de contenido del Layout (#contenido), no en la ventana
+    const panel = () => document.getElementById('contenido')
+    if (cached?.scrollY) requestAnimationFrame(() => panel()?.scrollTo(0, cached.scrollY!))
+    const el = panel()
+    const guardar = () => { if (el) cacheLista.scrollY = el.scrollTop }
+    el?.addEventListener('scroll', guardar, { passive: true })
+    return () => el?.removeEventListener('scroll', guardar)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const obrasFiltradas = useMemo(() => {
@@ -217,15 +270,17 @@ export function ObrasListPage() {
       />
 
       {/* Filtros */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
-        <Input
-          placeholder="Buscar por nombre, dirección o jefe de obra…"
-          value={search}
-          onChange={e => cambiarSearch(e.target.value)}
-          leftIcon={<Search className="h-4 w-4" />}
-          className="sm:max-w-xs"
-          aria-label="Buscar obras"
-        />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
+        <div className="flex-1 min-w-0 sm:max-w-sm">
+          <Input
+            placeholder="Buscar por nombre, dirección o jefe de obra…"
+            value={search}
+            onChange={e => cambiarSearch(e.target.value)}
+            leftIcon={<Search className="h-3.5 w-3.5" />}
+            className="h-7 pl-8"
+            aria-label="Buscar obras"
+          />
+        </div>
         <div className="flex items-center gap-2 sm:ml-auto">
           <Button
             variant="secondary"
@@ -245,7 +300,7 @@ export function ObrasListPage() {
           <ColumnPicker columnas={columnasTabla} onChange={handleColumnasChange} disabled={vista !== 'lista'} />
 
           <div
-            className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5 ml-auto sm:ml-0"
+            className="inline-flex rounded-[10px] bg-[#F5F5F5] p-0.5 gap-0.5 ml-auto sm:ml-0"
             role="group"
             aria-label="Tipo de vista"
           >
@@ -254,8 +309,8 @@ export function ObrasListPage() {
               aria-pressed={vista === 'grid'}
               onClick={() => cambiarVista('grid')}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
-                vista === 'grid' ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                'flex items-center gap-1.5 h-6 px-2.5 rounded-[var(--radius-md)] text-[12px] font-medium transition-colors duration-150',
+                vista === 'grid' ? 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
               )}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -266,8 +321,8 @@ export function ObrasListPage() {
               aria-pressed={vista === 'lista'}
               onClick={() => cambiarVista('lista')}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
-                vista === 'lista' ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                'flex items-center gap-1.5 h-6 px-2.5 rounded-[var(--radius-md)] text-[12px] font-medium transition-colors duration-150',
+                vista === 'lista' ? 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
               )}
             >
               <List className="h-4 w-4" />
@@ -278,10 +333,20 @@ export function ObrasListPage() {
       </div>
 
       {/* Estado de carga */}
-      {loading && <PageSpinner />}
+      {/* Esqueleto con la configuración del usuario: sus columnas y su tamaño de página (hasta lo que cabe en pantalla) */}
+      {loading && (vista === 'grid'
+        ? <SkeletonTarjetas n={Math.min(pageSize, 12)} />
+        : <ObraTableSkeleton columnas={columnasTabla} filas={Math.min(pageSize, 12)} />)}
+
+      {sinConexionDesde && (
+        <div className="mb-4 flex items-center gap-2 rounded-[var(--radius-lg)] bg-[var(--color-warning-bg)] px-4 py-2.5 text-[13px] text-[var(--color-warning-em)]" role="status">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-warning)] shrink-0" aria-hidden />
+          Sin conexión: mostrando las obras guardadas el {formatDate(sinConexionDesde)}. Se actualizarán al recuperar la conexión.
+        </div>
+      )}
 
       {!loading && error && (
-        <div className="rounded-[var(--radius-md)] bg-[var(--color-error-bg)] border border-red-200 px-4 py-3 text-sm text-[var(--color-error)]">
+        <div className="rounded-[var(--radius-md)] bg-[var(--color-error-bg)] px-4 py-3 text-[13px] text-[var(--color-error)]">
           {error}
         </div>
       )}
@@ -308,7 +373,7 @@ export function ObrasListPage() {
       )}
 
       {!loading && !error && obrasFiltradas.length > 0 && vista === 'grid' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 xl:gap-5">
           {obrasPagina.map(obra => (
             <ObraCard key={obra.id} obra={obra} onPreview={previewActivado ? abrirPreview : undefined} />
           ))}
@@ -339,8 +404,10 @@ export function ObrasListPage() {
         <Plus className="h-6 w-6" />
       </button>
 
-      {previewObra && <ObraPreviewModal obra={previewObra} onClose={cerrarPreview} origin={previewOrigin} />}
-      {exportOpen && <ExportObrasModal obras={obras} onClose={() => setExportOpen(false)} />}
+      <Suspense fallback={null}>
+        {previewObra && <ObraPreviewModal obra={previewObra} onClose={cerrarPreview} origin={previewOrigin} />}
+        {exportOpen && <ExportObrasModal obras={obras} onClose={() => setExportOpen(false)} />}
+      </Suspense>
     </Layout>
   )
 }

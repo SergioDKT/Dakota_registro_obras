@@ -85,10 +85,10 @@ export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         className={cn(
-          'flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'flex items-center gap-1.5 h-7 rounded-[var(--radius-md)] px-2 text-[13px] font-medium transition-colors',
           open || activas > 0
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <Filter className="h-4 w-4" />
@@ -98,7 +98,7 @@ export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: panelWidth }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)] max-h-[70vh] overflow-y-auto overflow-x-hidden"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)] max-h-[70vh] overflow-y-auto overflow-x-hidden"
         >
           <div className="p-3 flex flex-col gap-2">
             {filtro.condiciones.length === 0 ? (
@@ -160,7 +160,7 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
             value={conector}
             onChange={e => onChangeConector(e.target.value as 'y' | 'o')}
             aria-label="Conector entre condiciones"
-            className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-1 py-1 text-[12px] text-[var(--color-text)]"
+            className="w-full rounded-[var(--radius-sm)] shadow-[var(--shadow-low)] bg-white px-1 py-1 text-[12px] text-[var(--color-text)]"
           >
             <option value="y">y</option>
             <option value="o">o</option>
@@ -208,7 +208,7 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
         type="button"
         onClick={onQuitar}
         aria-label="Quitar condición"
-        className="shrink-0 flex items-center justify-center h-8 w-8 rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-error)] transition-colors"
+        className="shrink-0 flex items-center justify-center h-8 w-8 rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-control-hover)] hover:text-[var(--color-error)] transition-colors"
       >
         <X className="h-4 w-4" />
       </button>

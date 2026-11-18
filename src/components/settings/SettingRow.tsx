@@ -28,7 +28,7 @@ export function SettingGroup({ title, children }: { title?: string; children: Re
   return (
     <div>
       {title && (
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+        <p className="mb-1 text-[12px] font-medium text-[var(--color-muted)]">
           {title}
         </p>
       )}

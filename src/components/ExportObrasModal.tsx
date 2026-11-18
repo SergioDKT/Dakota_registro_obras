@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { useAuth } from '../hooks/useAuthContext'
 import { calcularPeriodo, type PeriodoValue } from '../lib/periodo'
 import { descargarCsv } from '../lib/csv'
+import { avisar } from '../lib/avisos'
 import { estadoObraIconMap } from '../lib/estadoObra'
 import { colorDeComercial } from '../lib/paleta'
 import type { ObraConRelaciones } from '../lib/obraTableColumns'
@@ -88,7 +89,9 @@ export function ExportObrasModal({ obras, onClose }: ExportObrasModalProps) {
   )
 
   const exportar = () => {
-    descargarCsv(nombreArchivoExportObras(periodo), obrasACsv(obrasExport))
+    const archivo = nombreArchivoExportObras(periodo)
+    descargarCsv(archivo, obrasACsv(obrasExport))
+    avisar('ok', `${obrasExport.length} ${obrasExport.length === 1 ? 'obra exportada' : 'obras exportadas'}`, archivo)
     onClose()
   }
 

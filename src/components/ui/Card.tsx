@@ -5,8 +5,9 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivEl
   return (
     <div
       className={cn(
-        'bg-white rounded-[var(--radius-lg)] border border-[var(--color-border)]',
-        'shadow-[var(--shadow-card)]',
+        // Palermo: la sombra ya incluye el borde
+        'bg-white rounded-[var(--radius-lg)]',
+        'shadow-[var(--shadow-low)]',
         className
       )}
       {...props}
@@ -19,7 +20,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLDivEl
 export function CardHeader({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('px-5 py-4 border-b border-[var(--color-border)]', className)}
+      className={cn('px-4 py-3 border-b border-[var(--color-border)]', className)}
       {...props}
     >
       {children}
@@ -29,7 +30,7 @@ export function CardHeader({ className, children, ...props }: HTMLAttributes<HTM
 
 export function CardBody({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('px-5 py-4', className)} {...props}>
+    <div className={cn('p-4', className)} {...props}>
       {children}
     </div>
   )
@@ -39,7 +40,7 @@ export function CardFooter({ className, children, ...props }: HTMLAttributes<HTM
   return (
     <div
       className={cn(
-        'px-5 py-3 border-t border-[var(--color-border)] bg-[var(--color-bg)] rounded-b-[var(--radius-lg)]',
+        'px-4 py-3 border-t border-[var(--color-border)] rounded-b-[var(--radius-lg)]',
         className
       )}
       {...props}

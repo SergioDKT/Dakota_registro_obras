@@ -1,8 +1,31 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import type { Preferencias } from '../types/database'
+import { limpiarCache } from '../lib/cacheDatos'
+import { avisar } from '../lib/avisos'
+import type { Comercial, Preferencias, Provincia } from '../types/database'
 import { AuthContext, type AuthState } from './useAuthContext'
+
+// Prototipo: perfil guardado en el dispositivo para arrancar al instante (se revalida siempre al abrir).
+// Solo datos de la propia cuenta; los permisos reales los sigue aplicando la RLS en el servidor.
+const PERFIL_KEY = 'dk-perfil'
+type PerfilGuardado = { userId: string; comercial: Comercial; provincias: Provincia[] }
+function leerPerfil(userId: string): PerfilGuardado | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PERFIL_KEY) ?? 'null') as PerfilGuardado | null
+    return p && p.userId === userId && p.comercial?.activo ? p : null
+  } catch { return null }
+}
+function guardarPerfil(userId: string, comercial: Comercial, provincias: Provincia[]) {
+  try { localStorage.setItem(PERFIL_KEY, JSON.stringify({ userId, comercial, provincias })) } catch { /* sin almacenamiento: solo se pierde el arranque instantáneo */ }
+}
+function olvidarPerfil() {
+  limpiarCache() // datos en memoria de la sesión anterior (obras, mapa, analíticas…)
+  try {
+    localStorage.removeItem(PERFIL_KEY)
+    localStorage.removeItem('dk-obras') // lista de obras guardada en el dispositivo (ObrasListPage)
+  } catch { /* nada que borrar */ }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
@@ -21,9 +44,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // y la app vuelve a login en vez de mostrar "Sin autorización". Se marca
     // ANTES de pedir el signOut para blindar la condición de carrera.
     const signOutPorNoAutorizado = { current: false }
+    // Prototipo: el perfil se carga UNA vez por usuario (antes: getSession + INITIAL_SESSION + cada
+    // renovación de token lo recargaban). Las renovaciones solo actualizan la sesión.
+    let perfilDe: string | null = null
 
     async function loadComercialData(userId: string, session: Session) {
-      const comercialRes = await supabase.from('comerciales').select('*').eq('id', userId).single()
+      // Prototipo: las tres consultas a la vez (antes en cadena, ~550 ms antes de poder pedir las obras).
+      // La lista completa de provincias es pequeña (52 filas) y solo se usa si es admin.
+      type ProvRow = { provincia_codigo: string; provincias: { codigo: string; nombre: string } | null }
+      const [comercialRes, provRes, todasRes] = await Promise.all([
+        supabase.from('comerciales').select('*').eq('id', userId).single(),
+        supabase
+          .from('comercial_provincias')
+          .select('provincia_codigo, provincias(codigo, nombre)')
+          .eq('comercial_id', userId) as unknown as Promise<{ data: ProvRow[] | null; error: unknown }>,
+        supabase.from('provincias').select('codigo, nombre').order('nombre'),
+      ])
 
       // Fallo transitorio (red, timeout, 5xx...) al leer la fila — NO significa que el usuario no
       // esté autorizado, así que no cerramos su sesión por esto (antes sí lo hacía, y en producción,
@@ -35,30 +71,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      // El JOIN con provincias no se puede tipar con nuestro Database simplificado → cast explícito
-      type ProvRow = { provincia_codigo: string; provincias: { codigo: string; nombre: string } | null }
-      const { data: provinciasRaw } = (await supabase
-        .from('comercial_provincias')
-        .select('provincia_codigo, provincias(codigo, nombre)')
-        .eq('comercial_id', userId)) as unknown as { data: ProvRow[] | null; error: unknown }
-
-      // Si el usuario está autenticado pero no tiene fila en comerciales → no autorizado
-      if (!comercialRes.data) {
+      // Sin fila en comerciales, o dado de baja → no autorizado (y se borra el perfil guardado)
+      if (!comercialRes.data || !comercialRes.data.activo) {
+        olvidarPerfil()
+        perfilDe = null
         signOutPorNoAutorizado.current = true
         await supabase.auth.signOut()
         setState({ user: null, session: null, comercial: null, provincias: [], loading: false, unauthorized: true })
         return
       }
 
-      // Si el usuario está dado de alta pero marcado como inactivo → no autorizado
-      if (!comercialRes.data.activo) {
-        signOutPorNoAutorizado.current = true
-        await supabase.auth.signOut()
-        setState({ user: null, session: null, comercial: null, provincias: [], loading: false, unauthorized: true })
-        return
-      }
-
-      let provincias = (provinciasRaw ?? [])
+      let provincias = (provRes.data ?? [])
         .map((r: ProvRow) => r.provincias)
         .filter(Boolean) as { codigo: string; nombre: string }[]
 
@@ -67,13 +90,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Un admin puede operar sobre cualquier provincia → siempre carga todas.
       // En dev, además, si una cuenta no tiene provincias asignadas, carga todas como fallback.
       if (esAdmin || (import.meta.env.DEV && provincias.length === 0)) {
-        const { data: todas } = await supabase
-          .from('provincias')
-          .select('codigo, nombre')
-          .order('nombre')
-        provincias = todas ?? provincias
+        provincias = todasRes.data ?? provincias
       }
 
+      guardarPerfil(userId, comercialRes.data, provincias)
       setState({
         user: session.user,
         session,
@@ -84,20 +104,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        loadComercialData(session.user.id, session)
-      } else {
-        setState(s => ({ ...s, loading: false }))
-      }
-    })
-
+    // Un único punto de entrada: Supabase emite INITIAL_SESSION al suscribirse (no hace falta getSession).
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        loadComercialData(session.user.id, session)
+        const userId = session.user.id
+        if (perfilDe === userId) {
+          // Renovación de token o similar: mismo usuario, solo se actualiza la sesión
+          setState(s => ({ ...s, session, user: session.user }))
+          return
+        }
+        perfilDe = userId
+        // Pintar al instante con el perfil guardado (si es de este usuario) y revalidar por detrás
+        const guardado = leerPerfil(userId)
+        if (guardado) setState({ user: session.user, session, comercial: guardado.comercial, provincias: guardado.provincias, loading: false, unauthorized: false })
+        // Fuera del callback: Supabase desaconseja llamar a su cliente dentro de onAuthStateChange
+        setTimeout(() => loadComercialData(userId, session), 0)
       } else if (signOutPorNoAutorizado.current) {
         signOutPorNoAutorizado.current = false // el signOut que provocamos nosotros mismos: el estado unauthorized ya lo pone loadComercialData
       } else {
+        perfilDe = null
+        olvidarPerfil()
         setState({ user: null, session: null, comercial: null, provincias: [], loading: false, unauthorized: false })
       }
     })
@@ -112,8 +138,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Actualiza las preferencias de UI del usuario (optimista) y las persiste en su cuenta,
   // vía RPC — el UPDATE directo de comerciales está restringido a admins.
   async function actualizarPreferencias(prefs: Preferencias) {
-    setState(s => (s.comercial ? { ...s, comercial: { ...s.comercial, preferencias: prefs } } : s))
-    await supabase.rpc('actualizar_mis_preferencias', { prefs })
+    setState(s => {
+      if (!s.comercial) return s
+      const comercial = { ...s.comercial, preferencias: prefs }
+      guardarPerfil(comercial.id, comercial, s.provincias)
+      return { ...s, comercial }
+    })
+    // Las preferencias (barra, columnas, filtros…) se guardan en silencio: solo se avisa si fallan
+    const { error } = await supabase.rpc('actualizar_mis_preferencias', { prefs })
+    if (error) avisar('error', 'No se pudo guardar tu preferencia', 'Se aplicará solo en esta sesión.')
   }
 
   return (

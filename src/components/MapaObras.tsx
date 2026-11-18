@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { leerCache } from '../lib/cacheDatos'
+import { cargarContorno, CLAVE_CONTORNO, type ProvinceFeature } from '../lib/datosMapa'
 import { geoPath, geoCentroid } from 'd3-geo'
 import { geoConicConformalSpain } from 'd3-composite-projections'
 import { scaleThreshold } from 'd3-scale'
 import { select as d3Select } from 'd3-selection'
 import { zoom as d3Zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
-import { feature } from 'topojson-client'
 import { Plus, Minus, Maximize2 } from 'lucide-react'
-import type { Feature, FeatureCollection, Geometry } from 'geojson'
+import type { FeatureCollection } from 'geojson'
 import type { ObrasPorProvincia } from '../types/database'
 import { Spinner } from './ui/Spinner'
 
@@ -21,11 +22,7 @@ const PUNTO_BASE_R = 3.4
 const W = 800
 const H = 520
 
-const EXCLUDE_IDS = new Set(['54']) // Gibraltar
 
-interface ProvinceFeature extends Feature<Geometry> {
-  id: string
-}
 
 interface Bucket {
   lo: number
@@ -43,6 +40,8 @@ export interface ObraPunto {
   comercial_nombre?: string | null
   comercial_rol?: string | null
   comercial_color?: string | null
+  /** Fecha de registro (ISO) — para filtrar por periodo en el mapa (prototipo) */
+  creado_en?: string
 }
 
 function pickRamp(k: number): string[] {
@@ -93,7 +92,7 @@ interface PuntoRender {
 }
 
 export function MapaObras({ data, obras, onObraClick, getPointColor, getPointSubtitle }: MapaObrasProps) {
-  const [features, setFeatures] = useState<ProvinceFeature[] | null>(null)
+  const [features, setFeatures] = useState<ProvinceFeature[] | null>(() => leerCache<ProvinceFeature[]>(CLAVE_CONTORNO) ?? null)
   const [error, setError] = useState(false)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity)
@@ -101,20 +100,11 @@ export function MapaObras({ data, obras, onObraClick, getPointColor, getPointSub
   const svgRef = useRef<SVGSVGElement | null>(null)
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null)
 
-  // Carga y conversión del TopoJSON → GeoJSON (una sola vez).
+  // Carga y conversión del TopoJSON → GeoJSON (una sola vez por pestaña: queda en caché; ver cargarContorno)
   useEffect(() => {
     let active = true
-    fetch('/es-provinces-topo.json')
-      .then(r => r.json())
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .then((topo: any) => {
-        if (!active) return
-        const fc = feature(topo, topo.objects.provinces) as unknown as FeatureCollection<Geometry>
-        const provs = fc.features
-          .map(f => ({ ...f, id: String(f.id).padStart(2, '0') }) as ProvinceFeature)
-          .filter(f => !EXCLUDE_IDS.has(f.id))
-        setFeatures(provs)
-      })
+    cargarContorno()
+      .then(provs => { if (active) setFeatures(provs) })
       .catch(() => { if (active) setError(true) })
     return () => { active = false }
   }, [])
@@ -308,7 +298,7 @@ export function MapaObras({ data, obras, onObraClick, getPointColor, getPointSub
 
       {/* Leyenda */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">Obras / provincia</span>
+        <span className="text-[12px] font-medium text-[var(--color-muted)]">Obras / provincia</span>
         <div className="flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded-[2px] border border-[var(--color-border)]" style={{ background: NEUTRAL }} />
           <span className="text-[12px] text-[var(--color-text-secondary)]">0</span>

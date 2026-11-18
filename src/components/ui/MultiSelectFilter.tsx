@@ -95,10 +95,10 @@ export function MultiSelectFilter({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'flex items-center gap-2 h-7 rounded-[var(--radius-md)] px-2 text-[13px] font-medium transition-colors',
           selected.size > 0
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <span className="truncate max-w-[180px]">{label}</span>
@@ -108,7 +108,7 @@ export function MultiSelectFilter({
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: PANEL_WIDTH }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)]"
         >
           <div className="p-2 border-b border-[var(--color-border)]">
             <Input
@@ -140,7 +140,7 @@ export function MultiSelectFilter({
             </button>
           </div>
 
-          <div className="max-h-64 overflow-y-auto py-1" role="listbox" aria-multiselectable="true">
+          <div className="max-h-64 overflow-y-auto p-1" role="listbox" aria-multiselectable="true">
             {filtrados.length === 0 ? (
               <p className="px-3 py-3 text-[13px] text-[var(--color-muted)]">Sin resultados.</p>
             ) : (
@@ -153,7 +153,7 @@ export function MultiSelectFilter({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => toggle(o.id)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2 min-h-8 py-1.5 rounded-[var(--radius-md)] text-left hover:bg-[var(--color-control-hover)] transition-colors"
                   >
                     <span
                       className={cn(

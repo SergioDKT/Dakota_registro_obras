@@ -29,12 +29,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={inputId}
           className={cn(
             'w-full rounded-[var(--radius-md)] bg-white resize-y min-h-[96px]',
-            'px-3 py-2 text-[var(--fs-body)] text-[var(--color-text)]',
+            'px-2.5 py-2 text-[var(--fs-body)] text-[var(--color-text)]',
             'placeholder:text-[var(--color-muted)]',
-            'border border-[var(--color-border)]',
-            'hover:border-[var(--color-border-strong)]',
-            'focus:border-[#005496] focus:outline-none',
-            error && 'border-[var(--color-error)] focus:border-[var(--color-error)]',
+            'border-0 shadow-[var(--shadow-low)]',
+            'hover:shadow-[var(--shadow-low-hover)]',
+            'focus:shadow-[var(--shadow-focus)] focus:outline-none',
+            error && 'shadow-[0_0_0_1px_var(--color-error)]',
             className
           )}
           {...props}

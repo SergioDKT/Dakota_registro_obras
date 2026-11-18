@@ -13,38 +13,38 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const base = [
       'inline-flex items-center justify-center gap-2 font-medium',
       'rounded-[var(--radius-md)]',
-      'transition-colors duration-[150ms]',
+      // Prototipo: leve "hundido" al pulsar, como un botón nativo
+      'transition-[color,background-color,box-shadow,transform] duration-[150ms] active:scale-[0.97] motion-reduce:active:scale-100',
       'disabled:opacity-40 disabled:pointer-events-none',
       'select-none whitespace-nowrap',
-      // Focus — Dakota: 2px outline #005496, offset 2px
-      'focus-visible:outline-2 focus-visible:outline-[#005496] focus-visible:outline-offset-2',
+      // Foco — Palermo: halo (definido en :focus-visible global)
+      'focus-visible:outline-none',
     ].join(' ')
 
     const variants = {
       primary: [
         'bg-[#005496] text-white',
         'hover:bg-[#003F73]',
-        'active:shadow-[inset_0_0_0_1px_#005496]',
       ].join(' '),
       secondary: [
-        'bg-white text-[var(--color-text)] border border-[var(--color-border)]',
-        'hover:bg-[#F4F4F4]',
-        'active:shadow-[inset_0_0_0_1px_var(--color-border)]',
+        'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)]',
+        'hover:shadow-[var(--shadow-low-hover)] hover:bg-[var(--color-control-hover)]',
       ].join(' '),
       ghost: [
         'text-[var(--color-muted)]',
-        'hover:bg-[var(--color-bg)] hover:text-[var(--color-text)]',
+        'hover:bg-[var(--color-control-hover)] hover:text-[var(--color-text)]',
       ].join(' '),
       danger: [
         'bg-[var(--color-error)] text-white',
-        'hover:bg-red-800',
+        'hover:brightness-95',
       ].join(' '),
     }
 
     const sizes = {
-      sm: 'px-3 py-1.5 text-[13px]',
-      md: 'px-4 py-2 text-[13px]',
-      lg: 'px-5 py-2.5 text-[14px]',
+      // Palermo: 24 / 28 / 38 px de alto
+      sm: 'h-7 px-2 text-[13px] gap-1.5',
+      md: 'h-7 px-2.5 text-[13px] gap-1.5',
+      lg: 'h-[38px] px-3 text-[13px]',
     }
 
     return (

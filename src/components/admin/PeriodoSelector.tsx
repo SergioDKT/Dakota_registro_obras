@@ -57,7 +57,7 @@ export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelec
 
   return (
     <div className="flex flex-col items-start">
-      <div className="inline-flex flex-wrap rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5" role="group" aria-label="Periodo">
+      <div className="inline-flex flex-wrap rounded-[10px] bg-[#F5F5F5] p-0.5 gap-0.5" role="group" aria-label="Periodo">
         {OPCIONES.map(o => (
           <button
             key={o.modo}
@@ -65,8 +65,8 @@ export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelec
             aria-pressed={modoActivo === o.modo}
             onClick={() => seleccionar(o.modo)}
             className={cn(
-              'px-3 py-1.5 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
-              modoActivo === o.modo ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              'h-6 px-2.5 rounded-[var(--radius-md)] text-[12px] font-medium transition-colors duration-150',
+              modoActivo === o.modo ? 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
             )}
           >
             {o.etiqueta}

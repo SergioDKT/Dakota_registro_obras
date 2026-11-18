@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Upload, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { avisar } from '../lib/avisos'
 import { useAuth } from '../hooks/useAuthContext'
 import type { ObraInsert, EstadoObra } from '../types/database'
 import { provinciaDesdeCP, comprimirFoto, parseImporte } from '../lib/utils'
@@ -145,6 +146,7 @@ export function NuevaObraPage() {
 
     if (error) {
       setSaveError('Error al guardar la obra: ' + error.message)
+      avisar('error', 'No se pudo registrar la obra', 'Tus datos siguen en el formulario.')
       setSaving(false)
       return
     }
@@ -154,6 +156,7 @@ export function NuevaObraPage() {
       await supabase.from('visitas').insert({ obra_id: data.id, fecha: form.fecha_visita })
     }
 
+    avisar('ok', 'Obra registrada', data.nombre_obra)
     navigate(`/obras/${data.id}`)
   }
 
@@ -173,7 +176,7 @@ export function NuevaObraPage() {
       />
 
       {saveError && (
-        <div className="mb-5 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] border border-red-200 px-4 py-3 text-sm text-[var(--color-error)]">
+        <div className="mb-5 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] px-4 py-3 text-[13px] text-[var(--color-error)]">
           {saveError}
         </div>
       )}
@@ -181,8 +184,8 @@ export function NuevaObraPage() {
       <form id={formId} onSubmit={handleSubmit} noValidate>
         {/* Sección: Datos de la obra */}
         <Card className="mb-5">
-          <div className="px-5 py-3 border-b border-[var(--color-border)]">
-            <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">
+          <div className="px-4 py-3 border-b border-[var(--color-border)]">
+            <h2 className="text-[14px] font-semibold text-[var(--color-text)]">
               Datos de la obra
             </h2>
           </div>
@@ -254,8 +257,8 @@ export function NuevaObraPage() {
 
         {/* Sección: Prescripción */}
         <Card className="mb-5">
-          <div className="px-5 py-3 border-b border-[var(--color-border)]">
-            <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">
+          <div className="px-4 py-3 border-b border-[var(--color-border)]">
+            <h2 className="text-[14px] font-semibold text-[var(--color-text)]">
               Prescripción
             </h2>
           </div>
@@ -319,8 +322,8 @@ export function NuevaObraPage() {
 
         {/* Sección: Foto */}
         <Card className="mb-6">
-          <div className="px-5 py-3 border-b border-[var(--color-border)]">
-            <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">
+          <div className="px-4 py-3 border-b border-[var(--color-border)]">
+            <h2 className="text-[14px] font-semibold text-[var(--color-text)]">
               Foto de la obra <span className="font-normal text-[var(--color-muted)] normal-case">(opcional)</span>
             </h2>
           </div>
@@ -344,7 +347,7 @@ export function NuevaObraPage() {
             ) : (
               <label className="flex flex-col items-center gap-2 border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] py-8 px-4 cursor-pointer hover:border-[var(--color-dakota-300)] hover:bg-[var(--color-primary-light)] transition-colors">
                 <Upload className="h-6 w-6 text-[var(--color-muted)]" />
-                <span className="text-sm text-[var(--color-text-secondary)]">
+                <span className="text-[13px] text-[var(--color-text-secondary)]">
                   Arrastra una foto o <span className="text-[var(--color-primary)] font-medium">selecciona un archivo</span>
                 </span>
                 <span className="text-xs text-[var(--color-muted)]">JPG, PNG, WEBP · máx. 5 MB</span>
