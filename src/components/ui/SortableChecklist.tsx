@@ -72,7 +72,7 @@ export function SortableChecklist<T extends string>({
 
   return (
     <>
-      <p className="px-3 pt-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+      <p className="px-3 pt-2.5 pb-1.5 text-[12px] font-medium text-[var(--color-muted)]">
         {activeTitle}
       </p>
       {activeIds.length === 0 ? (
@@ -97,7 +97,7 @@ export function SortableChecklist<T extends string>({
 
       {inactivos.length > 0 && (
         <>
-          <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted)] border-t border-[var(--color-border)]">
+          <p className="px-3 pt-2 pb-1.5 text-[12px] font-medium text-[var(--color-muted)] border-t border-[var(--color-border)]">
             {inactiveTitle}
           </p>
           <div className="py-1 pb-2">
@@ -108,7 +108,7 @@ export function SortableChecklist<T extends string>({
                 role="option"
                 aria-selected="false"
                 onClick={() => anadir(id)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--color-control-hover)] transition-colors"
               >
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border border-[var(--color-border-strong)] text-[var(--color-muted)]">
                   <Plus className="h-3 w-3" strokeWidth={3} />
@@ -149,7 +149,7 @@ function SortableRow<T extends string>({
       aria-selected="true"
       className={cn(
         'w-full flex items-center gap-1 px-2 py-1 text-left transition-colors',
-        isDragging ? 'relative z-10 bg-[var(--color-bg)] shadow-[var(--shadow-md)] rounded-[var(--radius-sm)]' : 'hover:bg-[var(--color-bg)]'
+        isDragging ? 'relative z-10 bg-[var(--color-bg)] shadow-[var(--shadow-md)] rounded-[var(--radius-sm)]' : 'hover:bg-[var(--color-control-hover)]'
       )}
     >
       <button
@@ -164,7 +164,7 @@ function SortableRow<T extends string>({
       <button
         type="button"
         onClick={onQuitar}
-        className="flex-1 flex items-center gap-2.5 px-1.5 py-1.5 text-left rounded-[var(--radius-sm)] hover:bg-[var(--color-bg)] transition-colors min-w-0"
+        className="flex-1 flex items-center gap-2.5 px-1.5 py-1.5 text-left rounded-[var(--radius-sm)] hover:bg-[var(--color-control-hover)] transition-colors min-w-0"
       >
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border border-[var(--color-primary)] bg-[var(--color-primary)]">
           <Check className="h-3 w-3 text-white" strokeWidth={3} />

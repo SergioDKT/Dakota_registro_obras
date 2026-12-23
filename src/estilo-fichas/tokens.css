@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Design system del editor de fichas · FUNDAMENTOS (tokens)
+   La misma estética que las fichas impresas y la web/manual (manual/base.css):
+   fondo #E5E6E0, una sola tinta por superficie, Timeless Serif para títulos y
+   Grotesk para todo lo demás, filetes finos, esquinas de 2 px, espacios
+   múltiplos de 4, y el hover nunca desplaza nada.
+   Estructura tomada de Palermo (Foundation: color · tipografía · iconos) y
+   ampliada con espacios, líneas, forma, elevación y movimiento.
+   ========================================================================== */
+
+:root {
+  /* ---------- COLOR · paleta (valores definitivos de la guía §7.4) ---------- */
+  --papel: #E5E6E0;            /* fondo de todas las fichas y de la interfaz */
+  --negro: #000;               /* solo cabecera de la ficha */
+  --azul: #004a9a;             /* azul Dakota: tinta de la interfaz general */
+  --acento-azul: #b3c6db;
+  --drain: #0c2e36;     --acento-drain: #8eb9c6;     --oscuro-drain: #0c2e36;
+  --roof: #392218;      --acento-roof: #D1AFA0;      --oscuro-roof: #392218;
+  --outdoor: #152918;   --acento-outdoor: #acbda0;   --oscuro-outdoor: #212c1c;
+  --indoor: #352131;    --acento-indoor: #C5ABBE;    --oscuro-indoor: #352131;
+  --building: #2b2924;  --acento-building: #BAB7B0;  --oscuro-building: #2b2924;
+  --equipment: #392b18; --acento-equipment: #E0C69F; --oscuro-equipment: #392b18;
+
+  /* Estados del editor (solo interfaz, nunca dentro de una ficha). Pasan 4,5:1 también sobre --tinta-2 */
+  --mal: #a3271c;              /* error, borrar, comprobación fallida */
+  --aviso: #7a4e00;            /* pendiente: portugués sin traducir, plano a revisar */
+  --bien: #2a6135;             /* comprobación superada, publicado */
+
+  /* ---------- COLOR · semánticos (se recalculan en cada superficie) ---------- */
+  --division: var(--azul);     /* color de la división actual: lo que se ve dentro de la hoja */
+  --g: var(--azul);            /* tinta: texto, filetes, iconos, botón principal */
+  --fondo: var(--papel);       /* superficie sobre la que está la tinta */
+  --oscuro: var(--azul);
+  --acento: var(--acento-azul);
+
+  /* ---------- TIPOGRAFÍA ---------- */
+  --sans: "TS", ui-sans-serif, system-ui, sans-serif;
+  --serif: "TSerif", Georgia, serif;
+  /* tamaño / interlínea. Serif solo en títulos (como h1/h2 de la ficha), tracking −0,04 em */
+  --t-titulo:     500 32px/32px var(--serif);   /* título de pantalla */
+  --t-seccion:    500 24px/24px var(--serif);   /* título de sección o de diálogo grande */
+  --t-apartado:   500 18px/20px var(--serif);   /* título de diálogo, panel o tarjeta de módulo */
+  --t-subtitulo:  400 15px/20px var(--sans);    /* subtítulo, como .s15 de la portada */
+  --t-cuerpo:     400 14px/20px var(--sans);    /* texto de lectura y campos de texto largo */
+  --t-ui:         400 13px/18px var(--sans);    /* tamaño por defecto de la interfaz */
+  --t-ui-fuerte:  600 13px/18px var(--sans);    /* etiquetas, botones pequeños, cabecera de tabla */
+  --t-meta:       400 12px/16px var(--sans);    /* metadatos, ayudas, fechas */
+  --t-micro:      600 11px/14px var(--sans);    /* insignias, atajos de teclado */
+  --tracking-serif: -0.04em;
+  --tracking-sub: -0.02em;
+
+  /* ---------- ESPACIOS: múltiplos de 4 por jerarquía (manual/base.css) ---------- */
+  --x1: 4px;    /* fundido: icono + texto */
+  --x2: 8px;    /* pareja: etiqueta → valor */
+  --optico: 1px; /* corrección óptica de las filas: se suma arriba y se resta abajo (a ojo, en pantalla de Mac, sobraba aire debajo). En número entero: las celdas redondean al píxel */
+  --x3: 12px;   /* lista compacta */
+  --x4: 16px;   /* componente: piezas de un mismo componente */
+  --x6: 24px;   /* grupo: componentes hermanos */
+  --x8: 32px;   /* bloque: bloques independientes, medianil */
+  --x12: 48px;  /* sección */
+  --x16: 64px;  /* página */
+  --m: 40px;    /* margen lateral, el mismo que la ficha */
+
+  /* ---------- LÍNEAS, FORMA Y ELEVACIÓN ---------- */
+  --grosor: .5px;                                                 /* filete de la interfaz (0,35 pt en la ficha) */
+  --filete: var(--grosor) solid var(--g);                         /* filete fuerte: bajo etiquetas y campos */
+  --linea: color-mix(in srgb, var(--g) 22%, transparent);         /* separador suave: filas, paneles */
+  --tinta: color-mix(in srgb, var(--g) 6%, transparent);          /* relleno al apuntar */
+  --tinta-2: color-mix(in srgb, var(--g) 10%, transparent);       /* relleno de seleccionado y de pulsado: un escalón más que apuntar */
+  --tenue: color-mix(in srgb, var(--g) 80%, var(--fondo));        /* texto secundario: 80 % para pasar 4,5:1 con el azul (la web usa 62 %, que se queda en 3:1) */
+  --radio: 2px;                                                   /* única esquina; insignias y puntos, redondas */
+  --sombra: 0 0 0 var(--grosor) var(--linea), 0 var(--x4) var(--x8) color-mix(in srgb, var(--g) 12%, transparent);
+  /* Solo hay una elevación: lo que flota (menú, popover, diálogo, aviso). Nada más lleva sombra. */
+  --foco: 2px solid var(--g);
+  --foco-sep: 3px;
+
+  /* ---------- MOVIMIENTO ---------- */
+  --ease: cubic-bezier(.23, 1, .32, 1);   /* salida suave, la de toda la web */
+  --salida: cubic-bezier(.4, 0, 1, 1);    /* lo que se va: acelera y no estorba */
+  --instante: .06s; /* respuesta al apuntar o pulsar: entra casi al momento y se va con --rapido */
+  --rapido: .16s;   /* soltar, color, cerrar */
+  --medio: .24s;    /* abrir, dibujar un trazo, deslizar una marca */
+  --lento: .6s;     /* cambio de división (fundido de color) */
+
+  /* ---------- MEDIDAS DEL EDITOR ---------- */
+  --alto-hd: 56px;          /* barra superior */
+  --lateral: 288px;         /* panel izquierdo (72 × 4) */
+  --inspector: 344px;       /* panel derecho (86 × 4), como la barra del visor */
+  --control: 32px;          /* alto de controles normales */
+  --control-s: 24px;
+  --control-l: 40px;        /* el .btn de la web */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --instante: 0s; --rapido: 0s; --medio: 0s; --lento: 0s; }
+}
+
+/* Divisiones: cambian la tinta. Lo que es de una ficha va en su color; el resto, en azul. */
+.drain     { --division: var(--drain); --g: var(--drain);     --oscuro: var(--oscuro-drain);     --acento: var(--acento-drain); }
+.roof      { --division: var(--roof); --g: var(--roof);      --oscuro: var(--oscuro-roof);      --acento: var(--acento-roof); }
+.outdoor   { --division: var(--outdoor); --g: var(--outdoor);   --oscuro: var(--oscuro-outdoor);   --acento: var(--acento-outdoor); }
+.indoor    { --division: var(--indoor); --g: var(--indoor);    --oscuro: var(--oscuro-indoor);    --acento: var(--acento-indoor); }
+.building  { --division: var(--building); --g: var(--building);  --oscuro: var(--oscuro-building);  --acento: var(--acento-building); }
+.equipment { --division: var(--equipment); --g: var(--equipment); --oscuro: var(--oscuro-equipment); --acento: var(--acento-equipment); }
+
+/* Superficie oscura (escenario de la vista previa, visor): fondo oscuro de la división, tinta clara,
+   detalles en el secundario. No hay «modo oscuro» general: solo esta superficie. */
+.oscuro { --g: var(--papel); --fondo: var(--oscuro); background: var(--fondo); }
+.oscuro { --linea: color-mix(in srgb, var(--acento) 22%, transparent); --filete: var(--grosor) solid color-mix(in srgb, var(--acento) 45%, transparent); }
+
+/* los derivados se recalculan en cada superficie; si no, heredarían el valor resuelto en la raíz */
+:root, .drain, .roof, .outdoor, .indoor, .building, .equipment, .oscuro {
+  color: var(--g);
+  --tenue: color-mix(in srgb, var(--g) 80%, var(--fondo));
+  --tinta: color-mix(in srgb, var(--g) 6%, transparent);
+  --tinta-2: color-mix(in srgb, var(--g) 10%, transparent);
+}
+:root, .drain, .roof, .outdoor, .indoor, .building, .equipment {
+  --linea: color-mix(in srgb, var(--g) 22%, transparent);
+  --filete: var(--grosor) solid var(--g);
+}

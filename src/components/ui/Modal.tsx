@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { cn } from '../../lib/utils'
+import { CabeceraDialogo } from './CabeceraDialogo'
 
 export interface ModalOrigin {
   x: number
@@ -64,7 +65,9 @@ export function Modal({ title, onClose, children, footer, panelClassName, bodyCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return (
+  // Prototipo: el modal se pinta en <body> (portal). Así ningún contenedor con transformación, filtro o
+  // scroll propio puede desplazarlo: siempre queda centrado en la ventana.
+  return createPortal(
     <>
       {/* Fondo — solo lo justo para definir el plano superior, sin distraer */}
       <div className="fixed inset-0 z-50 bg-black/10" onClick={close} />
@@ -88,16 +91,7 @@ export function Modal({ title, onClose, children, footer, panelClassName, bodyCl
             panelClassName ?? 'max-w-md',
           )}
         >
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--color-border)] shrink-0">
-            <h2 className="text-[15px] font-semibold text-[var(--color-text)]">{title}</h2>
-            <button
-              onClick={close}
-              className="text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
-              aria-label="Cerrar"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <CabeceraDialogo titulo={title} onClose={close} />
 
           <div className={bodyClassName ?? 'overflow-y-auto px-5 py-4'}>
             {children}
@@ -110,6 +104,7 @@ export function Modal({ title, onClose, children, footer, panelClassName, bodyCl
           )}
         </div>
       </div>
-    </>
+    </>,
+    document.body
   )
 }

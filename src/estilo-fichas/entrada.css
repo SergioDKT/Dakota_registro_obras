@@ -1,0 +1,75 @@
+/* Pantalla de entrada: lámina azul con el título y el despiece del Arkimede 41, y formulario a la derecha (debajo, en móvil).
+   Las piezas (assets/despiece) llevan los colores dentro: relleno --azul-oscuro y trazo --acento-azul al 24 % sobre él. */
+.entrada { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 2fr) minmax(400px, 1fr); background: var(--papel); color: var(--g); }
+
+/* ---------- Lámina: 100cqw y 100cqh son la lámina sin márgenes ---------- */
+.entrada .lamina { position: relative; overflow: hidden; container-type: size; padding: var(--m); background: var(--azul-oscuro); color: var(--papel); }
+.entrada .logo { position: relative; z-index: 1; display: block; height: 24px; }
+/* El título ocupa media lámina. Su última línea se apoya en la misma línea base que la última del pie del formulario
+   (4px: lo que sube la base del pie sobre el margen; .0435em: lo que baja la caja de la letra) */
+.entrada .lamina h1 { font-weight: 300; font-size: 14.2cqw; padding: 0; }
+.entrada .lamina h1 span { position: absolute; z-index: 1; left: calc(var(--m) - .03em); bottom: calc(var(--m) + 4px - .0435em); line-height: .8; white-space: nowrap; }
+.entrada .lamina h1 span:first-child { bottom: calc(var(--m) + 4px + .7565em); }
+
+/* ---------- Despiece: centrado en la otra mitad; puede meterse por detrás del título ----------
+   Al cargar, las piezas aparecen de la base a la cabeza (--turno) mientras suben a su sitio, se pasan un poco y vuelven; luego flotan.
+   Se para solo al minuto (10 vueltas de 6 s), en su sitio.
+   Para que lo mueva la gráfica y la CPU no haga nada: en el contenedor, transform y opacity (entrada) y translate (ratón);
+   en la imagen, transform (flotar). Dos animaciones sobre la misma propiedad del mismo elemento lo devuelven a la CPU. */
+.entrada .despiece { --w: min(66svh, 90cqw); position: absolute; left: calc(75% - var(--w) / 2); bottom: calc(var(--w) * -.3); width: var(--w); aspect-ratio: 286 / 462; pointer-events: none; }
+.entrada .despiece > div { position: absolute; will-change: translate; transition: translate .9s ease-out; opacity: 0; }
+/* data-lista: con los cuatro dibujos ya cargados, para que ninguno se pierda su entrada */
+.entrada .despiece[data-lista] > div { opacity: 1; animation: entrada-separar 2.4s cubic-bezier(.3, 1.35, .4, 1) backwards, entrada-aparecer 1s ease-out backwards; animation-delay: calc(var(--turno) * .25s); }
+.entrada .despiece img { display: block; width: 100%; will-change: transform; }
+.entrada .despiece[data-lista] img { animation: entrada-flotar 6s ease-in-out calc(2.3s + var(--turno) * .25s) 10; }
+/* Mientras el ratón mueve las piezas, no flotan: las dos cosas a la vez cuestan el doble */
+.entrada .despiece[data-raton] img { animation-play-state: paused; }
+@keyframes entrada-separar { from { transform: translateY(var(--junta)); } }
+@keyframes entrada-aparecer { from { opacity: 0; } }
+@keyframes entrada-flotar { 50% { transform: translateY(var(--flota)); } }
+.entrada .pieza-4 { left: .07%; top: 63.16%; width: 99.93%; --junta: 0%; --flota: -2px; --turno: 0; }
+.entrada .pieza-3 { left: 11.78%; top: 40.74%; width: 76.4%; --junta: 38.1%; --flota: -5px; --turno: 1; }
+.entrada .pieza-2 { left: 19.65%; top: 20.52%; width: 60.66%; --junta: 95.8%; --flota: -8px; --turno: 2; }
+.entrada .pieza-1 { left: 19.3%; top: .11%; width: 61.36%; --junta: 153.1%; --flota: -12px; --turno: 3; }
+@media (prefers-reduced-motion: reduce) { .entrada .despiece[data-lista] :is(div, img) { animation: none; } }
+
+/* Lámina estrecha junto al formulario: el título no baja de 110px mientras quepa (a 28.4cqw la llena entera) y el plano crece
+   hasta ocuparla, aunque se solapen. En las anchas no cambia nada: mandan la media lámina y el alto de la ventana */
+@media (min-width: 640px) {
+  .entrada .lamina h1 { font-size: max(14.2cqw, min(28.4cqw, 110px)); }
+  .entrada .despiece { --w: min(66svh, 150cqw + 2 * var(--m)); left: min(75% - var(--w) / 2, 100% - var(--w) * .83); }
+}
+
+/* ---------- Formulario ---------- */
+.entrada .acceso { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; padding: var(--m); }
+.entrada h2 { margin-top: -4px; font: var(--t-titulo); letter-spacing: var(--tracking-serif); }
+.entrada .intro { margin-top: var(--x4); max-width: 340px; font: var(--t-subtitulo); letter-spacing: var(--tracking-sub); text-wrap: balance; }
+.entrada form { display: grid; gap: var(--x6); margin-top: auto; padding-top: var(--x8); }
+.entrada label > span { display: none; } /* los dos campos son obligatorios: el asterisco sobra */
+.entrada .ojo { position: absolute; right: -12px; bottom: 0; width: 40px; height: 40px; display: grid; place-items: center; color: var(--tenue); }
+.entrada .ojo:hover { color: var(--g); }
+/* Contraseña a la vista: la barra se dibuja y tacha el ojo; al ocultarla, se recoge */
+.entrada .barra { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--medio) var(--ease), opacity 0s var(--medio); }
+.entrada .ojo[aria-label^='Ocultar'] .barra { stroke-dashoffset: 0; opacity: 1; transition-delay: 0s; }
+.entrada .ayuda { max-width: 312px; font: var(--t-meta); color: var(--tenue); text-wrap: pretty; }
+.entrada .entrar { height: 40px; }
+/* Apagado hasta que hay un correo válido y una contraseña. Solo es aspecto: al pulsarlo, el navegador señala el campo que falta.
+   Lo que rellena el navegador cuenta como escrito, aunque aún no lo deje leer */
+.entrada form:invalid:not(:has(input:autofill)) .entrar { background-color: var(--azul-oscuro); cursor: default; }
+/* La razón social, siempre en una línea: mide 28,4 em; si no cabe a 12px, la letra baja lo justo */
+.entrada .pie { margin-top: var(--x8); font: var(--t-meta); font-size: min(12px, 100cqw / 28.6); line-height: 16px; white-space: nowrap; color: var(--tenue); }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 639px) {
+  /* el mínimo va en la fila: con min-height en .lamina, 100cqh valdría 0 */
+  .entrada { --m: 16px; grid-template-columns: 1fr; grid-template-rows: minmax(240px, 1fr) auto; }
+  .entrada .lamina { padding-top: 24px; }
+  .entrada .despiece { top: 68px; bottom: auto; }
+  .entrada .acceso { padding: 24px 16px max(24px, env(safe-area-inset-bottom)); }
+  .entrada h2 { margin-top: 0; }
+  .entrada .intro { margin-top: var(--x2); max-width: none; }
+  .entrada form { gap: var(--x4); margin-top: 0; padding-top: var(--x6); }
+  .entrada .ojo { width: 44px; height: 44px; }
+  .entrada .entrar { height: 48px; margin-top: var(--x2); }
+  .entrada .pie { margin-top: var(--x6); }
+}

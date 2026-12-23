@@ -1,141 +1,187 @@
-import { type ReactNode, useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Building2, List, LogOut, Map, Shield } from 'lucide-react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
+import { BookUser, Building2, ChartColumn, List, Map, PanelLeftClose, Plus, UserCog } from 'lucide-react'
 import { useAuth } from '../hooks/useAuthContext'
 import { UserMenu } from './UserMenu'
 import { DakotaLogo } from './ui/Logo'
-import { Button } from './ui/Button'
-import { Modal, type ModalOrigin } from './ui/Modal'
+import { Tooltip } from './ui/Tooltip'
+import type { ModalOrigin } from './ui/Modal'
+import { useNovedades } from '../hooks/useNovedades'
+import type { Novedad } from '../lib/novedades'
+import { AvisoNovedad } from './novedades/AvisoNovedad'
+import { DialogoNovedad } from './novedades/DialogoNovedad'
+import { PanelNovedades } from './novedades/PanelNovedades'
 import { cn, parseChangelog } from '../lib/utils'
+import { ladoDeEntrada } from '../lib/direccionPantalla'
+import { precargarCodigoEnReposo, precargarRuta } from '../lib/precarga'
 import changelogMd from '../../CHANGELOG.md?raw'
 
 const CHANGELOG = parseChangelog(changelogMd)
 const APP_VERSION = CHANGELOG[0]?.version ?? 'v0.0.1'
 
+let ultimaSeccion: string | undefined
+
 export function Layout({ children }: { children: ReactNode }) {
-  const { comercial, isAdmin, signOut } = useAuth()
+  const { comercial, isAdmin, signOut, actualizarPreferencias } = useAuth()
+  const colapsada = comercial?.preferencias?.sidebar_colapsada ?? false
+  const toggleColapsada = () => {
+    if (comercial) actualizarPreferencias({ ...comercial.preferencias, sidebar_colapsada: !colapsada })
+  }
   const [showChangelog, setShowChangelog] = useState(false)
   const [changelogOrigin, setChangelogOrigin] = useState<ModalOrigin | undefined>()
   const navigate = useNavigate()
+  const novedades = useNovedades()
+  const [abierta, setAbierta] = useState<Novedad | null>(null)
+  const abrirNovedad = (n: Novedad) => {
+    novedades.marcarVista(n)
+    setShowChangelog(false)
+    setAbierta(n)
+  }
   const location = useLocation()
+  const tipoNavegacion = useNavigationType()
 
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login')
+  // Prototipo Palermo: navegación en dos grupos (trabajo diario / administración); el segundo solo para admins
+  const navGrupos = [
+    { titulo: 'Registro', items: [
+      { to: '/obras', icon: List, label: 'Obras' },
+      { to: '/mapa', icon: Map, label: 'Mapa' },
+      { to: '/directorio', icon: BookUser, label: 'Directorio' },
+    ] },
+    ...(isAdmin ? [{ titulo: 'Administración', items: [
+      { to: '/admin', icon: ChartColumn, label: 'Analíticas' },
+      { to: '/roles', icon: UserCog, label: 'Roles' },
+    ] }] : []),
+  ]
+  const navItems = navGrupos.flatMap(g => g.items)
+  // Se calcula en cada paso del historial, pero la clase es la de llegada: abrir la vista previa (?obra=) no repite la entrada
+  const lado = ladoDeEntrada(navItems.map(n => n.to), { key: location.key, pathname: location.pathname, idx: window.history.state?.idx ?? 0 }, tipoNavegacion)
+  const [entrada] = useState(lado)
+  // Cada página monta su Layout: el guion de la barra solo se dibuja si la sección ha cambiado, no al abrir una ficha
+  const seccion = navItems.find(n => location.pathname.startsWith(n.to))?.to
+  const [estrena] = useState(seccion !== ultimaSeccion)
+  useEffect(() => { ultimaSeccion = seccion }, [seccion])
+
+  // Prototipo: código de todas las pantallas en segundo plano; y código + datos al apuntar a una entrada del menú
+  useEffect(() => { precargarCodigoEnReposo() }, [])
+  const precargaAlApuntar = (to: string) => ({
+    onPointerEnter: () => precargarRuta(to),
+    onFocus: () => precargarRuta(to),
+    onTouchStart: () => precargarRuta(to),
+  })
+
+  const openChangelog = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    setChangelogOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+    setShowChangelog(true)
   }
 
-  const navItems = [
-    { to: '/obras', icon: List, label: 'Obras' },
-    { to: '/mapa', icon: Map, label: 'Mapa' },
-    ...(isAdmin ? [{ to: '/admin', icon: Shield, label: 'Admin' }] : []),
-  ]
-
+  // Prototipo Palermo: en escritorio, sidebar + panel elevado; en móvil, cabecera + nav inferior como antes
   return (
-    <div className="flex flex-col min-h-svh">
-      {/* Barra superior — fondo blanco, borde inferior 1 px #E5E5E5 */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E5E5E5]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <Link
-            to="/obras"
-            className="focus-visible:outline-2 focus-visible:outline-[#005496] focus-visible:outline-offset-2 rounded-[var(--radius-md)]"
-          >
-            <DakotaLogo />
-          </Link>
-
-          {/* Nav escritorio */}
-          <nav className="hidden sm:flex items-center gap-1" aria-label="Navegación principal">
-            {navItems.map(({ to, icon: Icon, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-md)] text-[13px] font-medium transition-colors duration-[150ms]',
-                  location.pathname.startsWith(to)
-                    ? 'bg-[#E6EEF5] text-[#005496]'
-                    : 'text-[var(--color-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-text)]'
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Perfil + salir */}
-          <div className="flex items-center gap-2">
-            {comercial && <UserMenu />}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSignOut}
-              aria-label="Cerrar sesión"
-              className="text-[var(--color-muted)] hover:text-[var(--color-error)]"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Salir</span>
-            </Button>
+    // Prototipo: la página mide justo la pantalla y solo el panel de contenido (#contenido) tiene scroll,
+    // así la barra lateral y las cabeceras no rebotan al llegar al final
+    <div className="flex h-dvh overflow-hidden bg-[var(--color-sidebar)] sm:bg-[var(--color-marco)]">
+      {/* Barra de escritorio, contraíble; el estado se guarda en la cuenta (preferencias.sidebar_colapsada). Estilo en estilo-fichas/barra.css */}
+      <aside className="barra-lateral hidden sm:flex" data-contraida={colapsada || undefined} data-estrena={estrena || undefined} aria-label="Barra lateral">
+        <Tooltip label="Dakota Obras" enabled={colapsada}>
+          <Link to="/obras" className="marca" aria-label="Dakota Obras — inicio"><DakotaLogo color="currentColor" /></Link>
+        </Tooltip>
+        <nav aria-label="Navegación principal">
+          {navGrupos.map(grupo => (
+            <div key={grupo.titulo} role="group" aria-label={grupo.titulo}>
+              <div className="titulo" aria-hidden><span>{grupo.titulo}</span></div>
+              {grupo.items.map(({ to, label }) => (
+                <Tooltip key={to} label={label} enabled={colapsada}>
+                  <Link to={to} {...precargaAlApuntar(to)} aria-current={to === seccion ? 'page' : undefined} aria-label={label} className="seccion">
+                    {label.slice(0, 2)}<span className="resto">{label.slice(2)}</span>
+                  </Link>
+                </Tooltip>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="pie">
+          {/* La versión y el copyright viven dentro del menú del perfil */}
+          {comercial && (
+            <UserMenu inSidebar compact={colapsada} onSignOut={signOut} novedades={{ version: APP_VERSION, sinVer: novedades.sinVer, onOpen: openChangelog }} />
+          )}
+          <div className="contraer">
+            <Tooltip label={colapsada ? 'Expandir barra lateral' : 'Contraer barra lateral'}>
+              <button type="button" onClick={toggleColapsada} aria-label={colapsada ? 'Expandir barra lateral' : 'Contraer barra lateral'} aria-expanded={!colapsada}>
+                <PanelLeftClose strokeWidth={1.25} />
+              </button>
+            </Tooltip>
           </div>
         </div>
-      </header>
+      </aside>
 
-      {/* Contenido principal — pb-20 en móvil para no quedar bajo la nav inferior */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-24 sm:pb-6">
-        {children}
-      </main>
-
-      {/* Footer */}
-      <footer className="hidden sm:flex items-center justify-center gap-2 py-4 text-[11px] text-[var(--color-muted)] border-t border-[var(--color-border)]">
-        <span>© {new Date().getFullYear()} Dakota Península Ibérica S.L.U.</span>
-        <span>·</span>
-        <button
-          onClick={e => {
-            const rect = e.currentTarget.getBoundingClientRect()
-            setChangelogOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
-            setShowChangelog(true)
-          }}
-          className="hover:text-[var(--color-primary)] transition-colors underline underline-offset-2"
-        >
-          {APP_VERSION}
-        </button>
-      </footer>
-
-      {/* Overlay changelog */}
-      {showChangelog && (
-        <Modal title="Novedades" onClose={() => setShowChangelog(false)} origin={changelogOrigin}>
-          <div className="space-y-6">
-            {CHANGELOG.map(({ version, date, changes }) => (
-              <div key={version}>
-                <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-[13px] font-semibold text-[var(--color-text)] font-mono">{version}</span>
-                  <span className="text-[11px] text-[var(--color-muted)]">{date}</span>
-                </div>
-                <ul className="space-y-1">
-                  {changes.map((c, i) => (
-                    <li key={i} className="flex gap-2 text-[13px] text-[var(--color-text-secondary)]">
-                      <span className="text-[var(--color-muted)] shrink-0">—</span>
-                      {c}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+        {/* Cabecera móvil */}
+        <header className="sm:hidden shrink-0 z-30 bg-[var(--color-sidebar)] border-b border-[var(--color-border)]">
+          <div className="px-4 h-14 flex items-center justify-between gap-4">
+            <Link to="/obras" className="flex items-center gap-2 rounded-[var(--radius-md)]" aria-label="Dakota Obras — inicio">
+              <span className="h-5 w-5 rounded-[6px] bg-[var(--color-primary)] grid place-items-center shrink-0" aria-hidden>
+                <DakotaLogo variant="icon" color="#FFFFFF" className="h-2.5" />
+              </span>
+              <span className="text-[15px] font-semibold tracking-[-0.25px] text-[var(--color-text)]">Dakota Obras</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              {comercial && <UserMenu onSignOut={signOut} novedades={{ version: APP_VERSION, sinVer: novedades.sinVer, onOpen: openChangelog }} />}
+            </div>
           </div>
-        </Modal>
+        </header>
+
+        {/* Panel principal — Palermo: superficie blanca elevada sobre el fondo de la sidebar */}
+        <main id="contenido" className="relative flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-white sm:my-2 sm:mr-2 sm:rounded-[var(--radius-lg)] sm:shadow-[var(--shadow-panel)]">
+          {/* Prototipo: entrada de pantalla (cada página monta su Layout). En móvil, por el lado que le toca según la
+              barra de navegación; en escritorio es un fundido corto. Ver .pantalla-* en index.css */}
+          <div className={cn('max-w-[1440px] w-full mx-auto px-4 sm:px-8 xl:px-10 pt-6 sm:pt-8 pb-24 sm:pb-10', entrada === 'derecha' ? 'pantalla-derecha' : 'pantalla-izquierda')}>
+            {children}
+          </div>
+        </main>
+      </div>
+
+      {/* Prototipo: novedades — aviso flotante (una por sesión), panel del menú del perfil y ventana de detalle */}
+      {novedades.siguiente && !abierta && !showChangelog && (
+        <AvisoNovedad
+          novedad={novedades.siguiente}
+          masSinVer={novedades.sinVer - 1}
+          onVer={() => { const n = novedades.siguiente!; novedades.cerrarAviso(n); abrirNovedad(n) }}
+          onCerrar={() => novedades.cerrarAviso(novedades.siguiente!)}
+          onVerTodas={() => { novedades.cerrarAviso(novedades.siguiente!); setChangelogOrigin(undefined); setShowChangelog(true) }}
+        />
+      )}
+      {showChangelog && (
+        <PanelNovedades
+          lista={novedades.lista}
+          vista={novedades.vista}
+          historial={CHANGELOG}
+          origin={changelogOrigin}
+          onAbrir={abrirNovedad}
+          onClose={() => setShowChangelog(false)}
+        />
+      )}
+      {abierta && (
+        <DialogoNovedad
+          novedad={abierta}
+          onClose={() => setAbierta(null)}
+          onProbar={() => { setAbierta(null); if (!location.pathname.startsWith(abierta.ruta)) navigate(abierta.ruta) }}
+        />
       )}
 
       {/* Navegación inferior móvil */}
       <nav
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[#E5E5E5] flex"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--color-sidebar)] border-t border-[var(--color-border)] flex pb-[env(safe-area-inset-bottom)]"
         aria-label="Navegación móvil"
       >
         {navItems.map(({ to, icon: Icon, label }) => (
           <Link
             key={to}
             to={to}
+            {...precargaAlApuntar(to)}
             className={cn(
-              'flex-1 flex flex-col items-center gap-1 py-2 text-[11px] font-semibold uppercase tracking-wide transition-colors duration-[150ms]',
+              'flex-1 flex flex-col items-center gap-1 py-2 text-[11px] font-medium transition-[color,opacity] duration-[150ms] active:opacity-60',
               location.pathname.startsWith(to)
-                ? 'text-[#005496]'
+                ? 'text-[var(--color-primary)]'
                 : 'text-[var(--color-muted)]'
             )}
           >
@@ -143,13 +189,6 @@ export function Layout({ children }: { children: ReactNode }) {
             {label}
           </Link>
         ))}
-        <button
-          onClick={handleSignOut}
-          className="flex-1 flex flex-col items-center gap-1 py-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted)]"
-        >
-          <LogOut className="h-5 w-5" />
-          Salir
-        </button>
       </nav>
     </div>
   )
@@ -164,18 +203,43 @@ export function PageHeader({
   subtitle?: string
   action?: ReactNode
 }) {
+  // Escritorio: el título y su acción se quedan arriba al hacer scroll (.cabecera en estilo.css). El testigo avisa de cuándo
+  const testigo = useRef<HTMLDivElement>(null)
+  const [fija, setFija] = useState(false)
+  useEffect(() => {
+    const o = new IntersectionObserver(([e]) => setFija(!e.isIntersecting), { root: document.getElementById('contenido') })
+    o.observe(testigo.current!)
+    return () => o.disconnect()
+  }, [])
+  const sub = 'text-[13px] text-[var(--color-muted)]'
   return (
-    <div className="flex items-start justify-between gap-4 mb-6">
-      <div>
-        <h1 className="text-[var(--fs-h2)] font-semibold text-[var(--color-text)] leading-tight tracking-[-0.01em]">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="mt-1 text-[13px] text-[var(--color-muted)]">{subtitle}</p>
-        )}
+    <>
+      <div ref={testigo} className="hidden sm:block h-px -mt-4 -mb-px" aria-hidden />
+      <div className={cn('cabecera flex items-start justify-between gap-4 mb-6', subtitle && 'sm:mb-0')} data-fija={fija || undefined}>
+        <div className="min-w-0">
+          <h1 className="text-[28px] leading-8 font-semibold text-[var(--color-text)] tracking-[-0.25px]">
+            {title}
+          </h1>
+          {subtitle && <p className={cn('sm:hidden mt-1', sub)}>{subtitle}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
+      {subtitle && <p className={cn('max-sm:hidden mb-6', sub)}>{subtitle}</p>}
+    </>
+  )
+}
+
+/** Móvil: la acción de crear de cada pantalla, al alcance del pulgar (en escritorio va en la cabecera). */
+export function BotonFlotante({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="sm:hidden fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-20 h-14 w-14 rounded-full bg-[var(--color-primary)] text-white shadow-[var(--shadow-lg)] flex items-center justify-center hover:bg-[var(--color-primary-hover)] active:scale-95 transition-transform"
+    >
+      <Plus className="h-6 w-6" />
+    </button>
   )
 }
 

@@ -1,5 +1,7 @@
 # Changelog
 
+<!-- Prototipo: «- [admin] …» = solo lo ven los administradores en el historial de versiones -->
+
 ## v0.0.22 — 18 nov 2026
 
 - Nuevo campo "Importe ofertado (€)": el importe que se ha ofrecido a la obra. Se puede indicar al crear la obra o al editarla
@@ -20,7 +22,7 @@
 - Ahora una obra puede tener varias visitas: nueva sección "Visitas" en la ficha, con histórico (fecha, quién, con quién se reunió y resultado) y opción de añadir o borrar visitas
 - Al crear una obra, la fecha que pongas queda como su primera visita; el listado y el mapa siguen mostrando la fecha de la última visita
 - El listado (vista previa) indica la última visita y cuántas hay
-- Panel de administración: nuevo indicador de "Visitas" y la gráfica de evolución permite alternar entre obras registradas y visitas, respetando los filtros
+- [admin] Panel de administración: nuevo indicador de "Visitas" y la gráfica de evolución permite alternar entre obras registradas y visitas, respetando los filtros
 
 ## v0.0.19 — 13 jul 2026
 
@@ -40,7 +42,7 @@
 
 ## v0.0.16 — 6 jul 2026
 
-- Mejorado el panel de administración
+- [admin] Mejorado el panel de administración
 
 ## v0.0.15 — 3 jul 2025
 
@@ -49,7 +51,7 @@
 ## v0.0.14 — 2 jul 2025
 
 - Mapa de obras: ahora visible para todos los comerciales, no solo administradores. Cada comercial ve únicamente las obras de sus propias zonas (la base de datos ya filtraba por provincia); los admins siguen viendo todas las zonas igual que antes
-- El botón "Buscar ubicaciones pendientes" (re-geocodificación en lote) queda solo para admins, ya que un comercial no puede editar obras de compañeros aunque las vea
+- [admin] El botón "Buscar ubicaciones pendientes" (re-geocodificación en lote) queda solo para admins, ya que un comercial no puede editar obras de compañeros aunque las vea
 - Corregido: si un admin registra una obra en la zona de un comercial, ese comercial ahora ve el nombre del admin (antes solo veía "Registrado por" en blanco/sin nombre visible)
 
 ## v0.0.13 — 2 jul 2025
@@ -73,7 +75,7 @@
 
 ## v0.0.9 — 1 jul 2025
 
-- Mapa de obras (solo admin): opción "Por comercial" para colorear los puntos según quién registró cada obra
+- [admin] Mapa de obras (solo admin): opción "Por comercial" para colorear los puntos según quién registró cada obra
 - Leyenda con el nombre, nº de obras y nº de provincias de cada comercial — clic para filtrar el mapa a uno solo
 - El tooltip al pasar el cursor muestra el comercial en vez de la provincia cuando este modo está activo
 
@@ -83,7 +85,7 @@
 
 ## v0.0.7 — 1 jul 2025
 
-- Mapa de obras: botón "Buscar ubicaciones pendientes" (admin) que re-geocodifica en lote todas las obras sin coordenadas y actualiza el mapa al instante
+- [admin] Mapa de obras: botón "Buscar ubicaciones pendientes" (admin) que re-geocodifica en lote todas las obras sin coordenadas y actualiza el mapa al instante
 - Backfill de las 7 obras reales que faltaban por localizar
 
 ## v0.0.6 — 1 jul 2025
@@ -107,7 +109,7 @@
 - Clic en un punto abre la ficha de la obra
 - Tooltip, leyenda por tramos y clic para filtrar el listado por provincia
 - Ranking de provincias con más obras y listado de provincias sin actividad
-- El usuario administrador vuelve a poder seleccionar cualquier provincia
+- [admin] El usuario administrador vuelve a poder seleccionar cualquier provincia
 - Enlaces de notificaciones por correo arreglados (rewrite SPA en Vercel)
 
 ## v0.0.3 — 26 jun 2025
@@ -130,7 +132,7 @@
 - Autenticación con email y contraseña
 - Registro, edición y borrado de obras
 - Filtrado por provincia y búsqueda por nombre o dirección
-- Notificaciones por correo a admins al registrar una obra (Brevo)
-- Panel de administración con vista global
+- [admin] Notificaciones por correo a admins al registrar una obra (Brevo)
+- [admin] Panel de administración con vista global
 - Diseño Progressive Web App (PWA) instalable en móvil
 - Dakota Design System aplicado (tipografía Geist, azul #005496)

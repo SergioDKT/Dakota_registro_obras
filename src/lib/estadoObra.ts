@@ -2,9 +2,9 @@ import { Compass, Hammer, CheckCircle, Pause } from 'lucide-react'
 import type { EstadoObra, EstadoRegistro } from '../types/database'
 
 export const ESTADO_REGISTRO_LABEL: Record<EstadoRegistro, string> = {
-  activa: 'Obra en negociación',
-  ganada: 'Obra ganada',
-  perdida: 'Obra perdida',
+  activa: 'En negociación',
+  ganada: 'Ganada',
+  perdida: 'Perdida',
 }
 
 type IconComponent = React.ComponentType<{ width?: number; height?: number; strokeWidth?: number; className?: string }>

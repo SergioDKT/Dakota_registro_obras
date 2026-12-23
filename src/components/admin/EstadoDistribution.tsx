@@ -23,7 +23,7 @@ export function EstadoDistribution({ distribucion }: EstadoDistributionProps) {
   return (
     <Card>
       <CardHeader>
-        <h3 className="text-[14px] font-semibold text-[var(--color-text)]">Distribución por estado</h3>
+        <h3 className="text-[14px] font-semibold text-[var(--color-text)]">Distribución por fase de la obra</h3>
       </CardHeader>
       <CardBody>
         {total === 0 ? (

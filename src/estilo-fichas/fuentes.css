@@ -1,0 +1,6 @@
+/* Timeless tiene licencia: nunca se sube a un servidor público. main.tsx solo carga este archivo en desarrollo;
+   compilada, la app usa Georgia e Inter. Con la licencia web resuelta, basta importarlo siempre. */
+@font-face { font-family: "TS"; font-weight: 400; font-display: swap; src: url("fuentes/TimelessSans-GroteskRegular.woff2"); }
+@font-face { font-family: "TS"; font-weight: 600; font-display: swap; src: url("fuentes/TimelessSans-GroteskSemibold.woff2"); }
+@font-face { font-family: "TSerif"; font-weight: 300; font-display: swap; src: url("fuentes/TimelessSerif-Light.woff2"); }
+@font-face { font-family: "TSerif"; font-weight: 500; font-display: swap; src: url("fuentes/TimelessSerif-Medium.woff2"); }

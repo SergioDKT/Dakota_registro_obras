@@ -1,0 +1,72 @@
+/* Tableta: iPad en vertical y ventanas de ancho medio (640–1119 px, hasta el `lg` de la app) y, al final, lo táctil,
+   que depende del dedo y no del ancho: en un iPad en horizontal también hace falta. */
+
+@media (min-width: 640px) and (max-width: 1119px) {
+  /* ---------- Barra lateral estrecha: los nombres enteros, más pequeños. Es la misma aunque en el ordenador la tengas contraída ----------
+     :is(*, …) iguala el peso de las reglas de la barra contraída */
+  html[data-estilo='fichas'] .barra-lateral:is(*, [data-contraida]) {
+    --lado: 14px;
+    width: 104px;
+    .marca { width: 76px; svg { width: 76px; margin-left: -.5px; transform: none; } }
+    nav { margin-top: 36px; }
+    [role='group'] + [role='group'] { margin-top: var(--x4); }
+    .titulo span { opacity: 0; }
+    .seccion { height: 48px; font-size: 18px; line-height: 48px;
+      &[aria-current]::before { top: 25px; width: 8px; }
+    }
+    .resto { opacity: 1; transform: none; }
+    .pie { padding-top: var(--x4); }
+    .perfil { width: 40px; margin-left: var(--lado); transform: none; }
+    .quien { opacity: 0; }
+    .contraer { display: none; }
+  }
+
+  html[data-estilo='fichas'] {
+    /* cinco cifras: tres arriba y dos abajo, sin hueco */
+    .cifras { grid-template-columns: repeat(6, minmax(0, 1fr));
+      > * { grid-column: span 2; }
+      > :nth-child(n + 4) { grid-column: span 3; }
+    }
+    .overflow-x-auto > table :is(th, td):first-child:not([colspan]) { max-width: 220px; }
+    .overflow-x-auto > table tbody th:first-child { max-width: none; white-space: nowrap; }
+    .tabla-usuarios :is(th, td):nth-child(4) { display: none; }
+    /* recorrido: la pastilla cede un poco para caber en su tercio */
+    ol.recorrido > li > span > .rounded-full { padding: 0 5px; }
+  }
+}
+
+/* ---------- Tablas que no caben (también en un iPad en horizontal): el nombre se queda quieto y las demás columnas se deslizan ---------- */
+@media (min-width: 640px) and (max-width: 1399px) {
+  html[data-estilo='fichas'] {
+    .overflow-x-auto > table :is(th, td):first-child:not([colspan]), .tabla-usuarios td:last-child {
+      position: sticky; left: 0; z-index: 1; background: var(--fondo);
+      box-shadow: inset 0 calc(-1 * var(--grosor)) var(--linea); /* el filete de la fila, que la celda fija tapa */
+    }
+    .overflow-x-auto > table tbody th:first-child { background: linear-gradient(var(--color-bg), var(--color-bg)), var(--fondo); }
+    .overflow-x-auto > table tbody tr:hover > td:first-child, .tabla-usuarios tbody tr:hover > td:last-child { background: linear-gradient(var(--tinta), var(--tinta)), var(--fondo); }
+    /* usuarios: sin Alta (y, en vertical, sin Avisos, que se ve al editar) para que «Editar» esté siempre a la vista */
+    .tabla-usuarios td:last-child { left: auto; right: 0; }
+    .tabla-usuarios :is(th, td):nth-child(5) { display: none; }
+    .tabla-usuarios td:nth-child(3) { max-width: 130px; }
+  }
+}
+
+/* ---------- Táctil: 44 px para el dedo, como en el móvil ---------- */
+@media (min-width: 640px) and (pointer: coarse) {
+  html[data-estilo='fichas'] {
+    --control: 44px;
+    input, select, textarea { font-size: 16px; } /* Safari amplía la página al enfocar un campo con letra menor */
+    button.bg-white.w-full, button.bg-white.w-full .text-\[13px\] { font-size: 16px; } /* los selectores con buscador, como los demás campos */
+    :is(button, a):is(.h-7, .h-8, .h-9):not(.w-7, .w-8), input:not([type='checkbox'], [type='radio'], [type='file']), select { height: var(--control); }
+    :is(button, a):is(.h-7.w-7, .h-8.w-8), button.absolute.h-6.w-6 { width: var(--control); height: var(--control); }
+    button.bg-white.w-full, div:has(> input[role='combobox']) { height: var(--control); }
+    [role='option'], [role='menuitem'], [role='tab'] { min-height: var(--control); }
+    [aria-roledescription='sortable'] { padding: 12px 8px; }
+    [role='switch'] { position: relative; &::after { content: ''; position: absolute; inset: -14px; } }
+    button.opacity-0[aria-label='Borrar visita'] { opacity: 1; width: var(--control); height: var(--control); margin: -12px -12px -12px 0; }
+    .barra-lateral .contraer button { width: 44px; height: 44px; margin: -6px; }
+    .barra-lateral .perfil { height: 44px; }
+    /* enlaces pequeños: el dibujo no cambia, crece la zona que responde */
+    :is(.barra-lateral .marca, article > button, tbody th > button) { position: relative; &::after { content: ''; position: absolute; inset: -14px -8px; } }
+  }
+}

@@ -56,8 +56,8 @@ export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelec
   )
 
   return (
-    <div className="flex flex-col items-start">
-      <div className="inline-flex flex-wrap rounded-[var(--radius-md)] border border-[var(--color-border)] p-0.5" role="group" aria-label="Periodo">
+    <div className="flex flex-col items-start max-sm:items-stretch">
+      <div className="inline-flex flex-wrap rounded-[10px] bg-[#F5F5F5] p-0.5 gap-0.5" role="group" aria-label="Periodo">
         {OPCIONES.map(o => (
           <button
             key={o.modo}
@@ -65,8 +65,8 @@ export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelec
             aria-pressed={modoActivo === o.modo}
             onClick={() => seleccionar(o.modo)}
             className={cn(
-              'px-3 py-1.5 rounded-[3px] text-[13px] font-medium transition-colors duration-150',
-              modoActivo === o.modo ? 'bg-[#E6EEF5] text-[#005496]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              'h-6 px-2.5 rounded-[var(--radius-md)] text-[12px] font-medium transition-colors duration-150',
+              modoActivo === o.modo ? 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
             )}
           >
             {o.etiqueta}
@@ -75,7 +75,7 @@ export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelec
       </div>
 
       <Collapse open={modoActivo === 'personalizado'}>
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-2 max-sm:flex-wrap max-sm:[&>div]:flex-1 max-sm:[&>div]:min-w-0">
           <Input
             type="date"
             label="Desde"
@@ -94,7 +94,7 @@ export function PeriodoSelector({ value, onChange, contenidoFila }: PeriodoSelec
             onChange={e => actualizarPersonalizado(inicioInput, e.target.value)}
           />
           {!fechasPersonalizadoValidas && (inicioInput || finInput) && (
-            <span className="pb-2.5 text-[12px] text-[var(--color-error)]">Rango incompleto</span>
+            <span className="pb-2.5 max-sm:basis-full text-[12px] text-[var(--color-error)]">Rango incompleto</span>
           )}
         </div>
       </Collapse>

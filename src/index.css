@@ -5,58 +5,79 @@
    Fuente: Dakota Design System / colors_and_type.css
    ───────────────────────────────────────────────────────────────── */
 @theme {
-  /* Tipografía */
-  --font-sans: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-  --font-mono: 'Geist Mono', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  /* Prototipo: por debajo, tableta (barra estrecha y una columna menos). Mismo corte que estilo-fichas/tableta.css */
+  --breakpoint-lg: 70rem; /* 1120 px */
 
-  /* Color: marca */
+  /* ─────────────────────────────────────────────────────────────
+     PROTOTIPO PALERMO — tokens de palermo.tryprofound.com con el
+     azul Dakota como acento. Mismos nombres de token que la app
+     original, así todos los componentes heredan el cambio.
+     ───────────────────────────────────────────────────────────── */
+  /* Tipografía — Palermo: Inter, UI a 13 px */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Color: acento Dakota */
   --color-primary:       #005496;
   --color-primary-hover: #003F73;
   --color-primary-light: #E6EEF5;
 
-  /* Color: superficies */
+  /* Color: superficies (Palermo bg-primary / bg-secondary) */
   --color-surface: #FFFFFF;
-  --color-bg:      #F9F9F9;
+  --color-bg:      #FAFAFA;
+  --color-sidebar: #FAFAFA;
+  /* Prototipo: marco y barra lateral de escritorio en azul Dakota (en móvil siguen en --color-sidebar) */
+  --color-marco: #005496;
+  --color-control-hover:    #F5F5F5;
+  --color-control-selected: #F1F1F1;
 
-  /* Color: bordes */
-  --color-border:        #E5E5E5;
+  /* Color: bordes (Palermo border-gray / stroke / fill-tertiary) */
+  --color-border:        #EEEEEE;
   --color-border-active: #005496;
-  --color-border-strong: #CFCFCF;
+  --color-border-strong: #D4D4D8;
 
-  /* Color: texto */
-  --color-text:           #111111;
-  --color-text-secondary: #333333;
-  --color-muted:          #8899A6;
-  --color-disabled:       #B7C0C7;
+  /* Color: texto (Palermo text-primary / secondary / tertiary) */
+  --color-text:           #18181A;
+  --color-text-secondary: #2C2C2E;
+  --color-muted:          #787878;
+  --color-disabled:       #B4B4B4;
 
-  /* Color: semánticos */
-  --color-success:    #1F8A4C;
-  --color-success-bg: #F0FDF4;
-  --color-warning:    #B5651D;
-  --color-warning-bg: #FFF8F0;
-  --color-error:      #B23A2E;
-  --color-error-bg:   #FDF3F2;
+  /* Color: semánticos (Palermo base + muted-fill; *-em = texto sobre fondo suave) */
+  --color-success:    oklch(62.695% 0.18045 148.232);
+  --color-success-bg: oklch(96.861% 0.02956 154.903);
+  --color-success-em: oklch(39.3% 0.095 152.535);
+  --color-warning:    oklch(70.5% 0.213 47.604);
+  --color-warning-bg: oklch(98% 0.016 73.684);
+  --color-warning-em: oklch(47% 0.157 37.304);
+  --color-error:      oklch(63.7% 0.237 25.331);
+  --color-error-bg:   oklch(97.1% 0.013 17.38);
+  --color-error-em:   oklch(44.4% 0.177 26.899);
   --color-info:       #005496;
   --color-info-bg:    #E6EEF5;
 
   /* Scrim */
-  --color-scrim: rgba(17, 17, 17, 0.32);
+  --color-scrim: rgba(0, 0, 0, 0.24);
 
-  /* Radio — 4 px en todo, pill para badges/pills */
-  --radius-sm:   4px;
-  --radius-md:   4px;
-  --radius-lg:   4px;
-  --radius-xl:   4px;
+  /* Radio — Palermo: 6 badges, 8 controles, 12 tarjetas/paneles */
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
   --radius-full: 999px;
 
-  /* Sombras */
-  --shadow-card: 0 1px 2px rgba(17,17,17,.04), 0 2px 8px rgba(17,17,17,.04);
-  --shadow-sm:   0 1px 2px rgba(17,17,17,.04), 0 2px 8px rgba(17,17,17,.04);
-  --shadow-md:   0 4px 16px rgba(17,17,17,.06);
-  --shadow-lg:   0 4px 16px rgba(17,17,17,.06);
-  --shadow-modal:0 4px 16px rgba(17,17,17,.06);
+  /* Sombras — Palermo: cada sombra incluye su borde (anillo 1 px) */
+  --shadow-ring:  0 0 0 1px rgba(0,0,0,.05);
+  --shadow-low:   0 1px 2px 0 rgba(0,0,0,.02), 0 2px 4px 0 rgba(0,0,0,.02), 0 0 0 1px rgba(0,0,0,.05);
+  --shadow-low-hover: 0 1px 2px 0 rgba(0,0,0,.02), 0 2px 4px 0 rgba(0,0,0,.02), 0 0 0 1px #EBEBEB;
+  --shadow-focus: 0 0 0 3px rgba(0,84,150,.16), 0 0 0 1px #005496;
+  --shadow-card:  var(--shadow-low);
+  --shadow-sm:    var(--shadow-low);
+  --shadow-md:    0 4px 5px 0 rgba(0,0,0,.02), 0 8px 32px 0 rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.05);
+  --shadow-lg:    var(--shadow-md);
+  --shadow-modal: var(--shadow-md);
+  --shadow-panel: 0 4px 4px 0 rgba(0,0,0,.02), 0 4px 80px 8px rgba(0,0,0,.02), 0 0 0 1px rgba(0,0,0,.05);
 
-  /* Transición */
+/* Transición */
   --ease-dk: cubic-bezier(0.2, 0.0, 0.2, 1);
   --dur-dk:  150ms;
   --transition-fast: 150ms cubic-bezier(0.2, 0.0, 0.2, 1);
@@ -75,11 +96,11 @@
   /* Tamaños tipográficos */
   --fs-display: 40px;
   --fs-h1:      28px;
-  --fs-h2:      22px;
+  --fs-h2:      24px;
   --fs-h3:      18px;
-  --fs-body:    14px;
+  --fs-body:    13px;
   --fs-small:   13px;
-  --fs-tag:     11px;
+  --fs-tag:     12px;
 }
 
 /* ── Reset y base ── */
@@ -87,12 +108,16 @@
 
 html { scroll-behavior: smooth; }
 
+/* Prototipo: sin rebote de la ventana — solo se desplaza el panel de contenido del Layout.
+   Solo en vertical: en horizontal el navegador usa el desbordamiento para el gesto de atrás/adelante del trackpad. */
+html, body { overscroll-behavior-y: none; }
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
+  line-height: 18px;
+  color: var(--color-text);
   background-color: var(--color-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -109,11 +134,16 @@ a, button, [role="button"], label[for], select, input[type="checkbox"], input[ty
   cursor: pointer;
 }
 
-/* ── Foco visible — Dakota: 2 px solid #005496, offset 2 px ── */
+/* ── Títulos — Palermo: tracking −0,25 px ── */
+h1, h2, h3 { letter-spacing: -0.25px; }
+
+/* ── Foco visible — Palermo: halo de 3 px (en azul Dakota) que conserva la sombra ── */
 :focus-visible {
-  outline: 2px solid #005496;
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
+/* Campo dentro de una caja que ya pinta el halo (buscador del directorio): sin segundo marco */
+.sin-halo:focus-visible { box-shadow: none; }
 
 /* ── Modal genérico (Novedades, preview de obra…) — crece con un ligero rebote
    desde `transform-origin` (fijado por JS al punto de origen: la tarjeta/fila
@@ -167,5 +197,104 @@ a, button, [role="button"], label[for], select, input[type="checkbox"], input[ty
 /* ── Scrollbar sutil ── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+
+/* ── Tooltip (prototipo Palermo): entrada corta solo en el primer tooltip; los siguientes aparecen sin animar ── */
+@keyframes tooltip-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.tooltip-in { animation: tooltip-in 120ms cubic-bezier(0.2, 0, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .tooltip-in { animation: none; } }
+
+/* ── Barra de scroll del panel de contenido (prototipo) ──────────────────────────────
+   El panel tiene esquinas de 12 px y la barra nativa se dibujaba hasta ellas, así que el
+   redondeo la recortaba. Aquí el carril deja 12 px arriba y abajo (no entra en las esquinas),
+   y el pulgar va separado del borde con un borde transparente + background-clip. */
+#contenido::-webkit-scrollbar { width: 12px; }
+#contenido::-webkit-scrollbar-track { background: transparent; margin-block: 12px; }
+#contenido::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: rgba(24, 24, 26, 0.18);
+}
+#contenido::-webkit-scrollbar-thumb:hover { background-color: rgba(24, 24, 26, 0.32); }
+#contenido::-webkit-scrollbar-thumb:active { background-color: rgba(24, 24, 26, 0.45); }
+/* Firefox no admite los pseudo-elementos anteriores: barra fina con los mismos colores */
+@supports not selector(::-webkit-scrollbar) {
+  #contenido { scrollbar-width: thin; scrollbar-color: rgba(24, 24, 26, 0.25) transparent; }
+}
+
+/* ── Campos en pantallas táctiles (prototipo) ─────────────────────────────────────────
+   Safari en iPhone hace zoom al enfocar cualquier campo con letra < 16 px: en táctil, 16 px. */
+@media (hover: none) and (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* ── Respuesta al tocar (prototipo) ───────────────────────────────────────────────────
+   Sin el recuadro gris que pinta el navegador al tocar (cada control ya tiene su propio
+   estado pulsado), sin el retraso de doble toque y sin seleccionar texto por accidente
+   al pulsar menús y botones. */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, [role="button"], [role="link"], [role="menuitem"], label, summary { touch-action: manipulation; }
+button, nav a, [role="menuitem"], [role="tab"] { -webkit-user-select: none; user-select: none; }
+
+/* ── Entrada de pantallas (prototipo) ──────────────────────────────────────────────────
+   Escritorio: fundido con un leve ascenso. Móvil: la pantalla nueva entra por el lado que ocupa
+   su sección en la barra de navegación; las fichas, por la derecha, y al volver, al revés (lib/direccionPantalla.ts).
+   «backwards»: al terminar no deja ninguna transformación aplicada (si la dejara, aunque fuese neutra,
+   los elementos fixed —modales, avisos— se colocarían respecto a este contenedor y no a la ventana). */
+@keyframes pantalla-fundido { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes pantalla-derecha { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes pantalla-izquierda { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.pantalla-derecha, .pantalla-izquierda { animation: pantalla-fundido 180ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+@media (max-width: 639px) {
+  .pantalla-derecha { animation: pantalla-derecha 240ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+  .pantalla-izquierda { animation: pantalla-izquierda 240ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .pantalla-derecha, .pantalla-izquierda { animation: none; } }
+
+/* ── Animaciones de novedades (prototipo) ─────────────────────────────────────────────
+   Bucles cortos y suaves para las miniaturas de components/novedades/Demos.tsx. */
+@keyframes nov-barra { 0%, 15% { width: 96px; } 40%, 65% { width: 34px; } 90%, 100% { width: 96px; } }
+@keyframes nov-barra-texto { 0%, 15% { opacity: 1; } 30%, 75% { opacity: 0; } 90%, 100% { opacity: 1; } }
+.nov-barra { animation: nov-barra 4.5s cubic-bezier(0.2, 0, 0, 1) infinite; overflow: hidden; }
+.nov-barra-texto { animation: nov-barra-texto 4.5s ease infinite; }
+
+@keyframes nov-visita { 0%, 10% { opacity: 0; transform: translateY(-10px) scale(0.97); } 25%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+.nov-visita-nueva { animation: nov-visita 4s cubic-bezier(0.2, 0, 0, 1) infinite; }
+
+@keyframes nov-cifra { 0%, 10% { clip-path: inset(0 100% 0 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes nov-ganada { 0%, 45% { opacity: 0; transform: scale(0.85); } 60%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.nov-cifra { animation: nov-cifra 4s steps(8) infinite; }
+.nov-ganada { background: var(--color-success); color: var(--color-white); animation: nov-ganada 4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+
+@keyframes nov-chip { 0%, 20% { background: #fff; color: #787878; box-shadow: 0 0 0 1px rgba(0,0,0,0.06); } 30%, 80% { background: #F3E8FF; color: #6B21A8; box-shadow: 0 0 0 1px rgba(124,58,237,0.45); } 90%, 100% { background: #fff; color: #787878; box-shadow: 0 0 0 1px rgba(0,0,0,0.06); } }
+@keyframes nov-bar-a { 0%, 20% { width: 90%; } 35%, 80% { width: 90%; } 95%, 100% { width: 90%; } }
+@keyframes nov-bar-b { 0%, 20% { width: 70%; } 35%, 80% { width: 0%; } 95%, 100% { width: 70%; } }
+@keyframes nov-bar-c { 0%, 20% { width: 45%; } 35%, 80% { width: 0%; } 95%, 100% { width: 45%; } }
+.nov-chip { animation: nov-chip 4.5s ease infinite; }
+.nov-bar-a { animation: nov-bar-a 4.5s cubic-bezier(0.2, 0, 0, 1) infinite; }
+.nov-bar-b { animation: nov-bar-b 4.5s cubic-bezier(0.2, 0, 0, 1) infinite; }
+.nov-bar-c { animation: nov-bar-c 4.5s cubic-bezier(0.2, 0, 0, 1) infinite; }
+
+@keyframes nov-offline { 0%, 15% { opacity: 0; transform: translateY(-6px); } 30%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.nov-offline { animation: nov-offline 4s cubic-bezier(0.2, 0, 0, 1) infinite; }
+
+@keyframes nov-usuario { 0%, 10% { opacity: 0; transform: translateX(-12px); } 25%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.nov-usuario { animation: nov-usuario 4s cubic-bezier(0.2, 0, 0, 1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nov-barra, .nov-barra-texto, .nov-visita-nueva, .nov-cifra, .nov-ganada, .nov-chip,
+  .nov-bar-a, .nov-bar-b, .nov-bar-c, .nov-offline, .nov-usuario { animation: none; }
+  .nov-barra { width: 96px; }
+  .nov-bar-a { width: 90%; } .nov-bar-b { width: 70%; } .nov-bar-c { width: 45%; }
+}
+
+/* Entrada del aviso de novedad: sube desde abajo con la curva de los toasts de Palermo, tras un respiro */
+@keyframes nov-entrada { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+.nov-entrada { animation: nov-entrada 450ms cubic-bezier(0.27, 0, 0.07, 1.01) 700ms backwards; }
+@media (prefers-reduced-motion: reduce) { .nov-entrada { animation: none; } }

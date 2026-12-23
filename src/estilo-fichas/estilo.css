@@ -1,0 +1,340 @@
+/* Viste la app con el design system de las fichas. tokens.css viene del original (sin las fuentes, que están en fuentes.css);
+   aquí solo se traduce: los tokens de la app apuntan a los de las fichas y se ajustan las piezas que cambian de forma.
+   Para volver al diseño anterior: quitar data-estilo="fichas" de <html> en index.html. */
+
+html[data-estilo='fichas'] {
+  /* Dos azules: el oscuro es la tinta (texto, filetes, contornos); el azul Dakota, lo que se pulsa o está activo.
+     El oscuro no está en el manual: es el tono del azul Dakota con la luminosidad y la croma que comparten los oscuros
+     de las divisiones (OKLCH, L 0,28 y C 0,041; Building aparte, que es casi gris) */
+  --azul-oscuro: #1b293d;
+  --g: var(--azul-oscuro);
+  --foco: 2px solid var(--azul);
+
+  /* ---------- Tokens de la app → tokens de las fichas ---------- */
+  --sans: 'TS', 'Inter', system-ui, sans-serif;
+  --font-sans: var(--sans);
+  --font-mono: var(--sans);
+  --font-weight-medium: 600;
+  --color-white: var(--papel);            /* superficies blancas → papel; texto sobre azul → papel */
+  --color-primary: var(--azul);
+  --color-primary-hover: color-mix(in srgb, var(--azul) 86%, var(--fondo));
+  --color-primary-light: color-mix(in srgb, var(--azul) 10%, transparent);
+  --color-surface: var(--fondo);
+  --color-bg: color-mix(in srgb, var(--g) 6%, var(--fondo));
+  --color-sidebar: var(--fondo);
+  --color-marco: var(--azul-oscuro);
+  --color-control-hover: color-mix(in srgb, var(--g) 6%, var(--fondo));
+  --color-control-selected: color-mix(in srgb, var(--g) 10%, var(--fondo));
+  --color-border: var(--linea);
+  --color-border-active: var(--azul);
+  --color-border-strong: color-mix(in srgb, var(--g) 45%, var(--fondo));
+  --color-text: var(--g);
+  --color-text-secondary: var(--g);
+  --color-muted: var(--tenue);
+  --color-disabled: color-mix(in srgb, var(--g) 60%, var(--fondo));
+  --color-success: var(--bien);  --color-success-em: var(--bien);  --color-success-bg: color-mix(in srgb, var(--bien) 7%, var(--fondo));
+  --color-warning: var(--aviso); --color-warning-em: var(--aviso); --color-warning-bg: color-mix(in srgb, var(--aviso) 7%, var(--fondo));
+  --color-error: var(--mal);     --color-error-em: var(--mal);     --color-error-bg: color-mix(in srgb, var(--mal) 7%, var(--fondo));
+  --color-info: var(--azul);     --color-info-bg: var(--color-primary-light);
+  --color-scrim: color-mix(in srgb, var(--azul) 24%, transparent);
+  --radius-sm: var(--radio); --radius-md: var(--radio); --radius-lg: var(--radio); --radius-xl: var(--radio);
+  --shadow-ring: 0 0 0 var(--grosor) var(--linea);
+  --shadow-low: 0 0 0 var(--grosor) var(--linea);
+  --shadow-low-hover: 0 0 0 var(--grosor) var(--g);
+  --shadow-md: var(--sombra); --shadow-lg: var(--sombra); --shadow-modal: var(--sombra);
+  --shadow-panel: none;
+  --shadow-focus: inset 0 -1.5px var(--azul);
+
+  body { background: var(--fondo); }
+  [class*='rounded-[']:not([class*='radius-full']) { border-radius: var(--radio); }
+  :focus-visible { outline: var(--foco); outline-offset: var(--foco-sep); box-shadow: none; }
+
+  /* ---------- Títulos: serif, sin negrita ---------- */
+  h1 { font: var(--t-titulo); letter-spacing: var(--tracking-serif); padding-bottom: 4px; }
+  [role='dialog'] h2, #contenido a > div > h3 { font: var(--t-apartado); letter-spacing: var(--tracking-serif); }
+  /* dentro de una ventana, los títulos de tarjeta no compiten con el de la ventana */
+  [role='dialog'] h2.text-\[14px\] { font: var(--t-ui-fuerte); letter-spacing: normal; }
+  /* cifras grandes, como los títulos */
+  .text-\[26px\], .text-\[24px\] { font: var(--t-titulo); letter-spacing: var(--tracking-serif); }
+  span.text-\[24px\] { font-size: 24px; > span { font: var(--t-meta); } }
+  .font-mono { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Cabecera de la sección: en escritorio se queda arriba, en 56px, con el título a 24px ----------
+     Sin filete: el borde es el papel desenfocado y lo que pasa por debajo se desvanece, como la cabecera de la barra
+     lateral del visor de fichas. El papel sale 32px a cada lado (el margen de la página) para que no se note dónde acaba */
+  @media (min-width: 640px) {
+    .cabecera { position: sticky; top: 0; z-index: 15; padding: 16px 0 4px;
+      h1 { transform-origin: 0 45%; transition: transform var(--medio) var(--ease); }
+      &::before { content: ''; position: absolute; z-index: -1; inset: -1px -32px 0; background: var(--fondo); transition: box-shadow var(--medio) var(--ease); }
+    }
+    .cabecera[data-fija] {
+      h1 { transform: scale(.75); }
+      &::before { box-shadow: 0 var(--x4) var(--x4) var(--fondo); }
+    }
+    /* lo que se lleva a la vista no queda debajo */
+    #contenido:has(.cabecera) { scroll-padding-top: 88px; }
+  }
+
+  /* ---------- Titular de la ficha de obra ----------
+     La letra es tan grande como permita el largo del nombre, para que quepa en --lin renglones: --n letras, --p las de
+     la palabra más larga y --k el ancho medio de una letra. Con más largo del previsto ocupa más renglones, sin cortarse */
+  .titular { --min: 32px; --max: 76px; --lin: 2; margin-top: 36px;
+    .lugar { font: var(--t-subtitulo); color: var(--tenue); }
+    .titulo-obra { container-type: inline-size; margin-top: 6px; }
+    h1 { font-size: clamp(var(--min), min(84cqw * var(--lin) / (var(--n) * var(--k)), 98cqw / (var(--p) * var(--k))), var(--max));
+      line-height: 1; padding-bottom: .08em; margin-left: -.03em; text-wrap: balance; overflow-wrap: anywhere;
+      small { display: inline-block; font-size: 1em; font-weight: 300; }
+    }
+    dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px var(--x6); margin-top: 28px; padding-top: 12px; border-top: var(--filete); }
+    dt { font: var(--t-meta); color: var(--tenue); }
+    dd { margin-top: 3px; font: 600 15px/20px var(--sans); font-variant-numeric: tabular-nums;
+      > span:not([class]) { font-weight: 400; color: var(--tenue); } /* lo que falta */
+    }
+    /* tableta: cada columna, lo que ocupe su dato; si es estrecha, tres y dos */
+    @media (max-width: 1119px) { dl { grid-template-columns: repeat(5, auto); justify-content: space-between; column-gap: var(--x4); } }
+    @media (max-width: 767px) { dl { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 639px) { --min: 28px; --max: 52px; --lin: 2.45; margin-top: 28px; /* tres renglones, con holgura: en estrecho se llenan peor */
+      dl { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; > :first-child { grid-column: 1 / -1; } }
+    }
+  }
+
+  /* ---------- Etiqueta de sección: palabra y filete hasta el borde ---------- */
+  :is(#contenido, [role='dialog']) section > h2, #contenido section > div:has(> h2) > h2 {
+    display: flex; flex: 1; align-items: baseline; gap: var(--x2); padding: 0; border: 0; font: var(--t-ui-fuerte);
+    &::after { content: ''; flex: 1; border-bottom: var(--filete); }
+  }
+
+  #contenido section > div:has(> h2) { padding-bottom: 0; border-bottom: 0; }
+
+  /* ---------- Filetes ---------- */
+  .border-b { border-bottom-width: var(--grosor); }
+  .border-t { border-top-width: var(--grosor); }
+  .divide-y > * { border-width: 0 0 var(--grosor); border-color: var(--linea); }
+  thead tr.border-b { border-bottom-color: var(--g); }
+
+  /* ---------- Marco: la barra lateral está en barra.css ---------- */
+  aside[aria-label='Barra lateral'] :focus-visible { outline-color: var(--papel); outline-offset: -2px; box-shadow: none; }
+  aside[aria-label='Barra lateral'] [role='menu'] :focus-visible { outline-color: var(--azul); }
+  header .text-\[15px\] { font: var(--t-apartado); letter-spacing: var(--tracking-serif); }
+  header svg[aria-label='Dakota'] path { fill: var(--papel); }
+  #contenido { margin: 0; border-radius: 0; }
+  /* móvil: la sección actual, con raya */
+  nav[aria-label='Navegación móvil'] a.text-\[var\(--color-primary\)\] { box-shadow: inset 0 2px var(--azul); }
+
+  /* ---------- Apuntar entra en 60 ms y se va en 160; pulsar es inmediato; nada cambia de tamaño ---------- */
+  button, a, tbody tr { transition: color var(--rapido) var(--ease), background-color var(--rapido) var(--ease), border-color var(--rapido) var(--ease), box-shadow var(--rapido) var(--ease), opacity var(--rapido) var(--ease); }
+  :is(button, a, tbody tr):hover { transition-duration: var(--instante); }
+  :is(button, a, tbody tr):active { transition-duration: 0s; scale: none; }
+
+  /* ---------- Acceso ---------- */
+  .min-h-svh { background: var(--fondo); }
+  .min-h-svh h2 { font: var(--t-apartado); letter-spacing: var(--tracking-serif); }
+
+  /* ---------- Botones ---------- */
+  #contenido :is(button, input).h-7:not(.w-7), [role='dialog'] button.h-7:not(.w-7) { height: var(--control); }
+  .bg-\[\#005496\] { background-color: var(--azul); }
+  button.bg-\[\#005496\]:hover { background-color: color-mix(in srgb, var(--azul) 86%, var(--fondo)); }
+  button.bg-\[\#005496\]:active { background-color: color-mix(in srgb, var(--azul) 86%, #000); }
+  button.bg-white { background-color: transparent; box-shadow: inset 0 0 0 var(--grosor) var(--g); }
+  button.bg-white:hover { background-color: var(--tinta); }
+  button:is(.bg-white, .hover\:bg-\[var\(--color-control-hover\)\]):active { background-color: var(--tinta-2); }
+  /* cargando: el texto se oculta y el giro va encima; el botón no cambia de ancho */
+  button:disabled:has(> svg.animate-spin) { position: relative; color: transparent; opacity: 1;
+    > svg { visibility: hidden; }
+    > svg.animate-spin { visibility: visible; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; color: var(--g); }
+    &.bg-\[\#005496\] > svg.animate-spin { color: var(--fondo); }
+  }
+  svg.animate-spin { animation-duration: .7s; > path { display: none; } > circle { opacity: 1; stroke-width: 2; stroke-dasharray: 47 16; } }
+
+  /* ---------- Enlaces: filete por debajo, y un segundo trazo que se dibuja al apuntar ----------
+     Los dos van de fondo: no ocupan alto, así el enlace se alinea por su texto con lo que tenga al lado */
+  .hover\:underline { padding: 0; font-weight: 600; text-decoration: none; border-radius: 0;
+    background: linear-gradient(currentColor, currentColor) no-repeat left bottom 1px / 0 1px,
+      linear-gradient(color-mix(in srgb, currentColor 45%, transparent) 0 100%) no-repeat left bottom 1px / 100% 1px;
+    transition: background-size var(--medio) var(--ease);
+    &:is(:hover, :focus-visible) { background-size: 100% 1px, 100% 1px; text-decoration: none; transition-duration: var(--medio); }
+    &:active { opacity: .7; }
+    &.align-top { font-size: inherit; vertical-align: baseline; }
+  }
+
+  /* ---------- Casilla, opción e interruptor ---------- */
+  /* la marca se dibuja al marcar y se recoge al quitar */
+  [role='option'] > span > svg { opacity: 1; clip-path: inset(0 100% 0 0); transition: clip-path var(--rapido) var(--salida); }
+  [role='option'][aria-selected='true'] > span > svg { clip-path: inset(0); transition: clip-path var(--medio) var(--ease) .04s; }
+  [role='option'][aria-selected='false'] > span > svg.lucide-plus, button:not([role]) > span > svg.lucide-check { clip-path: none; }
+  [role='option'] > span.border { transition: background-color var(--rapido) var(--ease); border-width: var(--grosor); border-color: var(--g); }
+  [role='option'][aria-selected='true'] > span.border { border-color: var(--azul); }
+  input[type='radio'] { appearance: none; flex: none; display: grid; place-items: center; width: 14px; height: 14px; border: var(--filete); border-radius: 50%;
+    &::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--azul); transform: scale(0); transition: transform var(--medio) var(--ease); }
+    &:checked::after { transform: none; }
+  }
+  /* al pulsar, la bola avanza 1 px hacia donde va a ir */
+  [role='switch'] { width: 28px; height: 16px; background: none; border: var(--filete); transition: background-color var(--medio) var(--ease);
+    &:hover { background: var(--tinta); }
+    > span { width: 11px; height: 11px; background: var(--g); box-shadow: none; translate: 2px; transition: translate var(--medio) var(--ease), background-color var(--medio) var(--ease); }
+    &:active > span { translate: 3px; }
+    &[aria-checked='true'] { background: var(--azul); border-color: var(--azul); > span { background: var(--fondo); translate: 14px; } &:active > span { translate: 13px; } }
+  }
+
+  /* ---------- Lo que flota: entra 4 px hacia su sitio. La salida, en movimiento.ts ---------- */
+  :is([role='menu'], [role='listbox'].absolute, .z-20.bg-white[style*='position: fixed']) {
+    transition: opacity var(--medio) var(--ease), transform var(--medio) var(--ease);
+    @starting-style { opacity: 0; transform: translateY(-4px); }
+  }
+  aside [role='menu'] { @starting-style { opacity: 0; transform: translateY(4px); } }
+  [role='tooltip'] { background: var(--g); font: var(--t-meta); }
+  .bg-\[rgba\(24\,24\,26\,0\.94\)\] { background: var(--g); }
+
+  /* ---------- Diálogo: sube 8 px y aparece; cierra más rápido de lo que abre ---------- */
+  .modal-open { animation: m-abrir var(--medio) var(--ease) backwards; }
+  .modal-close { animation: m-cerrar var(--rapido) var(--salida) forwards; }
+  .bg-black\/10 { background: var(--color-scrim); transition: opacity var(--medio) linear; @starting-style { opacity: 0; } }
+  .bg-black\/10:has(+ .modal-close) { opacity: 0; transition-duration: var(--rapido); }
+
+  /* ---------- Tostada: abajo en el centro, en tinta llena; la marca de «hecho» se dibuja ---------- */
+  section[aria-label='Avisos'] {
+    @media (min-width: 640px) { left: 50%; right: auto; bottom: var(--x6); translate: -50%; }
+    > div { transition: transform var(--medio) var(--ease), opacity var(--medio) var(--ease), height var(--medio) var(--ease) !important; }
+    > div[style*='opacity: 0'] { transform: translateY(8px) !important; }
+    > div[style*='100% + 32px'] { transform: translateY(4px) !important; transition: transform var(--rapido) var(--salida), opacity var(--rapido) var(--salida) !important; }
+    > div > div { background: var(--g); box-shadow: var(--sombra); &, * { color: var(--fondo); } }
+    > div[role='alert'] > div { background: var(--mal); }
+    > div[role='status'] > div :is(.lucide-circle-check, .line-clamp-2) { color: var(--acento-azul); }
+    .lucide-circle-check path { stroke-dasharray: 40; animation: m-trazar var(--lento) var(--ease) .12s both; }
+  }
+  /* copiado: la marca se dibuja */
+  svg.lucide-check.text-\[var\(--color-success\)\] { stroke-dasharray: 40; animation: m-trazar var(--medio) var(--ease) both; }
+
+  /* ---------- Lista ordenable: el asa se enciende con la fila; la que se arrastra, en papel y con sombra ---------- */
+  [aria-roledescription='sortable'] { opacity: .6; }
+  [role='option']:hover > [aria-roledescription='sortable'], [aria-roledescription='sortable'][aria-pressed='true'] { opacity: 1; }
+  [role='option']:has(> [aria-pressed='true']) { background: var(--fondo); }
+
+  /* ---------- Espera ---------- */
+  [class*='animate-pulse'] { background: var(--tinta-2); animation: m-brillo 1.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { svg.animate-spin, [class*='animate-pulse'] { animation-duration: 2s; } }
+
+  /* ---------- Segmentado y pestañas: la marca se desliza hasta la opción nueva ----------
+     El borde que va delante sale antes y el de detrás lo alcanza: la marca se estira hacia donde va y se recoge al llegar */
+  [role='group'][class*='bg-[#F5F5F5]'], [role='tablist'] { position: relative;
+    --delante: calc(var(--medio) * 1.2) cubic-bezier(.4, 0, .1, 1);
+    --detras: calc(var(--medio) * 1.8) cubic-bezier(.4, 0, .1, 1);
+    > button { position: relative; z-index: 1; }
+    /* marca.ts mide la opción actual (--sitio) y dice hacia dónde va (data-marca) */
+    &[data-marca]::before { content: ''; position: absolute; inset: var(--sitio); background: var(--azul); }
+    &[data-marca='derecha']::before { transition: left var(--detras), right var(--delante), top var(--delante), bottom var(--delante), translate var(--rapido) var(--ease); }
+    &[data-marca='izquierda']::before { transition: left var(--delante), right var(--detras), top var(--delante), bottom var(--delante), translate var(--rapido) var(--ease); }
+  }
+  /* el segmentado mide lo mismo que un botón (con sus 2px de margen por dentro) y lleva su mismo contorno */
+  [role='group'][class*='bg-[#F5F5F5]'] { background: none; box-shadow: inset 0 0 0 var(--grosor) var(--g);
+    &::before { border-radius: var(--radio); }
+    /* el texto cambia de color cuando la marca pasa por debajo, no antes */
+    > button { height: calc(var(--control) - 4px); font: var(--t-ui-fuerte); transition: color var(--rapido) var(--ease) calc(var(--medio) * .4), background-color var(--rapido) var(--ease); }
+    > button:not([aria-pressed='true']):hover { transition-delay: 0s; }
+    > button[aria-pressed='true'] { background: none; color: var(--fondo); box-shadow: none; }
+    > button[aria-pressed='true'] * { color: inherit; }
+    /* al pulsar, la opción se tiñe y la marca avanza 1 px hacia ella, como el interruptor */
+    > button:not([aria-pressed='true']):active { background-color: var(--tinta-2); transition-duration: 0s; }
+    &:has(> [aria-pressed='true'] ~ button:active)::before { translate: 1px; }
+    &:has(> button:active ~ [aria-pressed='true'])::before { translate: -1px; }
+  }
+  [role='tablist'] { gap: var(--x6);
+    &[role][data-marca]::before { top: auto; bottom: -.5px; height: 1.5px; } /* [role]: para pesar más que la regla común */
+    > button { margin: 0; padding: 0; border: 0; }
+  }
+  /* ---------- Campos: filete abajo; al enfocar, el trazo se dibuja de izquierda a derecha ---------- */
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea, button.bg-white.w-full {
+    --trazo: linear-gradient(var(--azul), var(--azul));
+    padding-left: 0; border-radius: 0 !important; outline: none; box-shadow: inset 0 calc(-1 * var(--grosor)) var(--g);
+    background: var(--trazo) no-repeat left bottom / 0 1px;
+    transition: background-size var(--medio) var(--ease), box-shadow var(--rapido) var(--ease);
+    &:hover { box-shadow: inset 0 calc(-1 * var(--grosor)) var(--g), inset 0 -1px var(--linea); }
+    &:focus { background-size: 100% 1px; box-shadow: inset 0 calc(-1 * var(--grosor)) var(--g); }
+    &::placeholder { color: var(--tenue); }
+  }
+  select {
+    background-image: var(--trazo), linear-gradient(45deg, transparent 42%, currentColor 42% 60%, transparent 60%), linear-gradient(-45deg, transparent 42%, currentColor 42% 60%, transparent 60%);
+    background-position: left bottom, right 7px center, right 2px center; background-size: 0 1px, 5px 5px, 5px 5px;
+    &:focus { background-size: 100% 1px, 5px 5px, 5px 5px; }
+  }
+  input.pl-8 { padding-left: 24px; }
+  span:has(+ input.pl-8) { left: 0; transition: color var(--rapido) var(--ease); }
+  span:has(+ input.pl-8:focus) { color: var(--azul); }
+  /* buscador del directorio: al abrirse cambia de botón a campo, así que el trazo se dibuja al aparecer */
+  button.bg-white.w-full > span { padding: 0; background: none; }
+  div:has(> input[role='combobox']) { padding-left: 0; border-radius: 0; box-shadow: inset 0 calc(-1 * var(--grosor)) var(--g);
+    background: linear-gradient(var(--azul), var(--azul)) no-repeat left bottom / 100% 1px; animation: m-trazo var(--medio) var(--ease); }
+  input[role='combobox'] { background: none !important; box-shadow: none !important; }
+
+  /* ---------- Estados ---------- */
+  /* registro: insignia con contorno */
+  .h-\[18px\].px-1\.5.leading-4.font-medium { height: 18px; padding: 0 6px; border-radius: 9px; background: none; box-shadow: inset 0 0 0 var(--grosor) currentColor; font: var(--t-micro); }
+  span.rounded-\[6px\].px-1\.5 { height: 18px; display: inline-flex; align-items: center; padding: 0 6px; border-radius: 9px; background: none; box-shadow: inset 0 0 0 var(--grosor) currentColor; font: var(--t-micro); }
+  /* las insignias no se pulsan: en tinta, no en el azul de acción */
+  span:is(.h-\[18px\], .rounded-\[6px\]).px-1\.5:is(.text-\[var\(--color-primary\)\], .text-\[\#005496\], .text-\[\#075985\], .text-\[\#6B21A8\]) { color: var(--g); }
+  /* obra: punto y palabra, en el color del estado */
+  span.text-\[12px\]:has(> .h-1\.5.w-1\.5.rounded-full) { font: var(--t-ui); gap: 6px;
+    > span { width: 7px; height: 7px; }
+    &:has(> [style*='color-success']) { color: var(--bien); }
+    &:has(> [style*='color-warning']) { color: var(--aviso); }
+  }
+  /* comercial: punto de su color y nombre en tinta */
+  span.rounded-full.px-2.leading-4[style*='color-mix'] {
+    padding: 0; gap: 6px; background: none !important; font: var(--t-ui); -webkit-text-fill-color: var(--g);
+    &::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  }
+
+  /* ---------- Recorrido de la ficha, como los pasos del editor: filete de 2 px de lado a lado y el nombre debajo ---------- */
+  div:has(> dd > :is(ol.recorrido, p.border-dashed)) { align-items: end; margin-top: var(--x2); }
+  ol.recorrido {
+    gap: var(--x2); max-width: none;
+    > li > svg { display: none; }
+    > li > span { min-height: 0; padding: var(--x2) 0 0; line-height: 20px; background: none; box-shadow: none; border-top: 2px solid var(--linea); border-radius: 0 !important; color: var(--tenue); }
+    > li:has(~ [aria-current]) > span { border-color: var(--g); color: var(--g); }
+    > li[aria-current] > span { border-color: currentColor; color: var(--azul); }
+    > li[aria-current] > span:not([class*='bg-[#']):has(> .rounded-full) { border-color: var(--acento-azul); } /* en negociación: el de su pastilla */
+    > li[aria-current] > span.bg-\[\#DCFCE7\] { color: var(--bien); }
+    > li[aria-current] > span.bg-\[\#FEE2E2\] { color: var(--mal); }
+    > li[aria-current] > span.bg-\[\#FEF3C7\] { color: var(--aviso); }
+  }
+  /* sin estado: un solo filete, sin caja */
+  dd > p.border-dashed { min-height: 0; max-width: none; padding: var(--x2) 0 0; line-height: 20px; border: 0 solid var(--linea); border-top-width: 2px; border-radius: 0 !important; }
+  .bg-\[\#F0FDF4\] { background: var(--color-success-bg); }
+  .bg-\[\#FEF2F2\] { background: var(--color-error-bg); }
+  .text-\[\#15803D\] { color: var(--bien); }
+  .text-\[\#B91C1C\] { color: var(--mal); }
+
+  /* ---------- Tarjetas: filete, y relleno suave al apuntar ---------- */
+  #contenido a.shadow-\[var\(--shadow-low\)\]:hover { background: var(--color-bg); box-shadow: var(--shadow-low); }
+
+  /* ---------- Tablas: sin caja, cabecera fuerte ---------- */
+  .overflow-x-auto:has(> table) { position: relative; background: none; box-shadow: none; } /* relative: el texto para lectores de pantalla de las celdas no ensancha la página */
+  th { font-weight: 600; color: var(--g); }
+  tbody tr:hover { background: var(--tinta); }
+
+  /* cajas con filete de 1 px en la app */
+  [class*='shadow-[0_0_0_1px_var(--color-border)]']:not(:has(> table)) { box-shadow: var(--shadow-low); }
+
+  /* ---------- Rellenos y textos con color fijo ---------- */
+  .bg-\[\#F5F5F5\], .bg-\[\#F4F4F5\], .bg-\[\#F0F0F0\], .bg-\[\#EFEFEF\], .bg-\[\#F3F7FB\] { background-color: var(--tinta-2); }
+  .bg-\[\#F3E8FF\], .bg-\[\#E0F2FE\] { background-color: var(--tinta-2); }
+  .bg-\[\#16A34A\] { background-color: var(--bien); }
+  .bg-\[\#EA580C\] { background-color: var(--aviso); }
+  .border-\[\#F1F1F1\] { border-color: var(--linea); }
+  .text-\[\#4B5563\], .text-\[\#787878\], .text-\[\#B4B4B4\], .text-\[\#52525B\], .text-\[\#3F3F46\], .text-\[\#6B21A8\], .text-\[\#075985\] { color: var(--tenue); }
+
+  /* ---------- Mapas: en una sola tinta sobre el papel ---------- */
+  .leaflet-container { background: var(--papel); font: var(--t-meta); }
+  .leaflet-tile-pane { filter: grayscale(1) contrast(.9); mix-blend-mode: multiply; opacity: .75; }
+  .leaflet-bar a, .leaflet-control-attribution { background: var(--papel) !important; color: var(--g) !important; border-color: var(--linea) !important; }
+  svg path[stroke='#FFFFFF'] { stroke: color-mix(in srgb, var(--g) 25%, var(--papel)); }
+  /* los dos tonos más claros se confundían con el papel: provincia y leyenda, a la vez */
+  svg path[fill='#ECEEF1'], [style*='rgb(236, 238, 241)'] { fill: color-mix(in srgb, var(--azul) 4%, var(--papel)); background: color-mix(in srgb, var(--azul) 4%, var(--papel)) !important; }
+  svg path[fill='#E6EEF5'], [style*='rgb(230, 238, 245)'] { fill: color-mix(in srgb, var(--azul) 13%, var(--papel)); background: color-mix(in srgb, var(--azul) 13%, var(--papel)) !important; }
+}
+
+@keyframes m-trazo { from { background-size: 0 1px; } }
+@keyframes m-trazar { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+@keyframes m-abrir { from { opacity: 0; transform: translateY(8px); } }
+@keyframes m-cerrar { to { opacity: 0; transform: translateY(8px); } }
+@keyframes m-brillo { 50% { opacity: .5; } }

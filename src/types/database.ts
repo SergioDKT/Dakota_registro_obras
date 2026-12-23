@@ -11,7 +11,9 @@ export type EstadoRegistro =
   | 'ganada'
   | 'perdida'
 
-export type RolComercial = 'comercial' | 'admin'
+export type RolComercial = 'comercial' | 'admin' | 'area_manager'
+/** Avisos de obra nueva por correo. null = lo de siempre (admin: todas o sus provincias; resto: ninguna). 'area' = su equipo (Area Manager) o sus provincias. */
+export type ModoAvisos = 'ninguna' | 'todas' | 'area'
 
 export interface CriterioOrden {
   campo: string
@@ -40,6 +42,34 @@ export interface Preferencias {
   preview_obras_activado?: boolean
   /** Filtro avanzado activo en el listado de obras (condiciones campo+operador+valor unidas por un conector Y/O) */
   obras_filtros?: FiltroObras
+  /** Prototipo Palermo: barra lateral de escritorio colapsada a solo iconos */
+  sidebar_colapsada?: boolean
+  /** Prototipo: id de la última novedad vista (las anteriores también cuentan como vistas) */
+  novedad_vista?: string
+  /** Prototipo: configuración de las tablas del directorio (columnas, orden y filtro), como la de obras */
+  directorio_empresas?: { columnas?: string[]; orden?: CriterioOrden[]; filtro?: FiltroObras }
+  directorio_contactos?: { columnas?: string[]; orden?: CriterioOrden[]; filtro?: FiltroObras }
+}
+
+/** Prototipo: directorio de empresas y contactos (neon/0003_directorio.sql). */
+export type TipoEmpresa = 'constructora' | 'promotora' | 'ambas'
+export interface Empresa {
+  id: string
+  nombre: string
+  tipo: TipoEmpresa
+  provincia_codigo: string | null
+  creado_por: string | null
+  creado_en: string
+}
+export interface Contacto {
+  id: string
+  nombre: string
+  telefono: string | null
+  email: string | null
+  cargo: string
+  empresa_id: string | null
+  creado_por: string | null
+  creado_en: string
 }
 
 export interface Database {
@@ -62,6 +92,9 @@ export interface Database {
           preferencias: Preferencias
           /** Color de identidad, asignado al alta desde la paleta (`lib/paleta.ts`). Null en admins — la UI siempre los pinta en azul Dakota. */
           color: string | null
+          /** Prototipo: Area Manager que lleva a este comercial */
+          area_manager_id: string | null
+          notificaciones: ModoAvisos | null
         }
         Insert: {
           nombre: string
@@ -79,6 +112,8 @@ export interface Database {
           creado_en?: string
           preferencias?: Preferencias
           color?: string | null
+          area_manager_id?: string | null
+          notificaciones?: ModoAvisos | null
         }
         Relationships: []
       }
@@ -116,12 +151,19 @@ export interface Database {
           longitud: number | null
           creado_en: string
           actualizado_en: string
+          /** Prototipo: directorio (neon/0003). Los textos promotora, constructora, jefe_obra y contacto se mantienen en sincronía */
+          promotora_id: string | null
+          constructora_id: string | null
+          jefe_id: string | null
         }
         Insert: {
           nombre_obra: string
           jefe_obra?: string | null
           promotora?: string | null
           constructora?: string | null
+          promotora_id?: string | null
+          constructora_id?: string | null
+          jefe_id?: string | null
           direccion?: string | null
           codigo_postal?: string | null
           provincia_codigo: string
@@ -147,6 +189,9 @@ export interface Database {
           jefe_obra?: string | null
           promotora?: string | null
           constructora?: string | null
+          promotora_id?: string | null
+          constructora_id?: string | null
+          jefe_id?: string | null
           direccion?: string | null
           codigo_postal?: string | null
           provincia_codigo?: string
@@ -168,6 +213,18 @@ export interface Database {
           creado_en?: string
           actualizado_en?: string
         }
+        Relationships: []
+      }
+      empresas: {
+        Row: Empresa
+        Insert: { nombre: string; tipo?: TipoEmpresa; provincia_codigo?: string | null }
+        Update: { nombre?: string; tipo?: TipoEmpresa; provincia_codigo?: string | null }
+        Relationships: []
+      }
+      contactos: {
+        Row: Contacto
+        Insert: { nombre: string; telefono?: string | null; email?: string | null; cargo?: string; empresa_id?: string | null }
+        Update: { nombre?: string; telefono?: string | null; email?: string | null; cargo?: string; empresa_id?: string | null }
         Relationships: []
       }
       visitas: {

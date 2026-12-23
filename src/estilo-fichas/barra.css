@@ -1,0 +1,65 @@
+/* Barra lateral de escritorio («Índice»): los nombres en la serif fina de la entrada, con el filete y el guion del índice
+   del manual. Al contraerla, cada nombre se queda en sus dos primeras letras, sin moverse de sitio. */
+html[data-estilo='fichas'] .barra-lateral {
+  --lado: 22px;
+  --fil: color-mix(in srgb, var(--acento-azul) 40%, transparent);
+  /* Todo lo que se mueve comparte --mueve: abrir es más lento y arranca suave, para que se vea entrar el contenido; cerrar es rápido */
+  --mueve: .46s cubic-bezier(.4, 0, .1, 1);
+  &[data-contraida] { --mueve: .28s cubic-bezier(.4, 0, .1, 1); }
+  position: relative; flex: none; flex-direction: column; width: 232px; color: var(--papel); transition: width var(--mueve);
+  &[data-contraida] { width: 72px; }
+  @media (prefers-reduced-motion: reduce) { &, & * { transition: none !important; } }
+
+  /* ---------- Logotipo: al contraer se recorta hasta la D, que crece hasta los márgenes. El dibujo trae .85px de aire a la izquierda; se descuenta ---------- */
+  .marca { display: block; width: 136px; margin: 28px var(--lado) 0; overflow-x: clip; transition: width var(--mueve);
+    svg { display: block; width: 136px; height: auto; margin-left: -.85px; transform-origin: .85px 50%; transition: transform var(--mueve); }
+  }
+  &[data-contraida] .marca { width: 28px; svg { transform: scale(1.36); } }
+
+  /* ---------- Secciones ---------- */
+  nav { min-height: 0; margin-top: 48px; overflow: hidden auto; }   /* con ventanas muy bajas se desplaza y el pie sigue a la vista */
+  [role='group'] + [role='group'] { margin-top: var(--x8); }
+  /* el filete va entero por detrás y la palabra lo tapa: así aparece encima sin que el filete dé un salto */
+  .titulo { position: relative; margin: 0 var(--lado) var(--x2); font: var(--t-meta); color: var(--acento-azul); white-space: nowrap;
+    &::before { content: ''; position: absolute; inset: 50% 0 auto; height: var(--grosor); background: var(--fil); }
+    span { position: relative; display: inline-block; padding-right: var(--x2); background: var(--color-marco); }
+  }
+  .seccion { position: relative; display: block; height: 40px; padding-left: var(--lado); overflow: hidden; white-space: nowrap;
+    font: 300 28px/40px var(--serif); letter-spacing: var(--tracking-serif); color: var(--acento-azul);
+    &:is(:hover, [aria-current]) { color: var(--papel); }
+    &[aria-current]::before { content: ''; position: absolute; left: 0; top: 21px; width: 15px; height: 1px; background: currentColor; transform-origin: left; }
+  }
+  &[data-estrena] .seccion[aria-current]::before { animation: barra-guion var(--medio) var(--ease) backwards; }
+
+  /* ---------- Los textos no se desmontan: al abrir entran deslizándose, de arriba abajo (--turno); al cerrar salen a la vez ---------- */
+  [role='group'] + [role='group'] { --bloque: 3; }
+  [role='group'] > :nth-child(2) { --turno: 1; } [role='group'] > :nth-child(3) { --turno: 2; } [role='group'] > :nth-child(4) { --turno: 3; }
+  .resto { display: inline-block; }
+  :is(.resto, .quien, .titulo span) { transition: opacity .32s ease-out, transform .42s var(--ease); transition-delay: calc(.1s + (var(--bloque, 0) + var(--turno, 0)) * .025s); }
+  .titulo span { transition-duration: .16s; }   /* más rápida: a medio aparecer, el filete la tacharía */
+  &[data-contraida] :is(.resto, .quien, .titulo span) { opacity: 0; transition: opacity .12s ease-out, transform 0s .12s; }
+  &[data-contraida] :is(.resto, .quien) { transform: translateX(-10px); }
+
+  /* ---------- Pie: quién eres y, en segundo plano, contraer ---------- */
+  .pie { position: relative; flex: none; margin-top: auto; padding: var(--x4) 0 20px; }
+  &[data-contraida] .pie { padding-top: 60px; }
+  .perfil { display: flex; align-items: center; gap: 10px; width: 174px; height: 36px; margin-left: var(--x4); overflow: hidden; text-align: left; white-space: nowrap; transition: width var(--mueve), transform var(--mueve);
+    &:is(:hover, [aria-expanded='true']) .iniciales { border-color: var(--papel); }
+  }
+  &[data-contraida] .perfil { width: 40px; transform: translateX(4px); }   /* centrado, como la D */
+  .iniciales { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--fil); border-radius: 50%; font: var(--t-micro); letter-spacing: .02em; transition: border-color var(--rapido) var(--ease);
+    > span { top: -1px; right: -1px; width: 9px; height: 9px; background: var(--papel); }
+  }
+  .quien { --turno: 6; flex: none; width: 132px;   /* ancho fijo: los puntos suspensivos no bailan mientras se abre */
+    > span { display: block; overflow: hidden; text-overflow: ellipsis; font: var(--t-ui-fuerte); }
+    > span + span { font: var(--t-meta); color: var(--acento-azul); }
+  }
+  /* abierta, el trazo del icono acaba donde los filetes; al contraer, sube encima del perfil */
+  .contraer { position: absolute; left: var(--x4); bottom: 22px; transform: translateX(171px); transition: transform var(--mueve);
+    button { display: grid; place-items: center; width: 32px; height: 32px; color: var(--acento-azul); }
+    button:hover { color: var(--papel); }
+    svg { width: 18px; height: 18px; transition: transform var(--mueve); }
+  }
+  &[data-contraida] .contraer { transform: translate(4px, -42px); svg { transform: scaleX(-1); } }
+}
+@keyframes barra-guion { from { transform: scaleX(0); } }

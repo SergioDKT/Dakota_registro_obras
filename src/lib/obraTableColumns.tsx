@@ -43,12 +43,12 @@ export const COLUMNAS_OBRA: Record<ColumnaObraId, ColumnaObraDef> = {
     render: obra => formatDate(obra.creado_en),
   },
   estado: {
-    label: 'Estado',
+    label: 'Fase de la obra',
     cellClassName: 'whitespace-nowrap',
     render: obra => <EstadoObraBadge estado={obra.estado_obra as EstadoObra} />,
   },
   estado_registro: {
-    label: 'Estado del registro',
+    label: 'Situación',
     cellClassName: 'whitespace-nowrap',
     render: obra => <EstadoRegistroBadge estado={obra.estado_registro} />,
   },

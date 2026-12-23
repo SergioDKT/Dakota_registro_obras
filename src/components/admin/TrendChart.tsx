@@ -119,7 +119,7 @@ export function TrendChart({
 
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto select-none"
+        className="w-full h-auto select-none overflow-visible"
         role="img"
         aria-label="Evolución de obras en el periodo"
         onMouseLeave={() => setTooltip(null)}
@@ -156,8 +156,8 @@ export function TrendChart({
                     x={x0pos + x0.bandwidth() / 2}
                     y={INNER_H + 16}
                     textAnchor="middle"
-                    className="fill-[var(--color-muted)]"
-                    style={{ fontSize: 10 }}
+                    // En móvil la gráfica se encoge a la mitad: la letra crece para seguir leyéndose
+                    className="fill-[var(--color-muted)] [font-size:10px] max-sm:[font-size:23px] max-sm:translate-y-[10px]"
                   >
                     {etiqueta}
                   </text>

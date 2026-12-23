@@ -34,8 +34,8 @@ export function SettingsModal({ onClose, origin }: { onClose: () => void; origin
             className={cn(
               'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-md)] text-[13px] font-medium text-left transition-colors',
               id === activeId
-                ? 'bg-[#E6EEF5] text-[#005496]'
-                : 'text-[var(--color-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-text)]'
+                ? 'bg-[var(--color-control-selected)] text-[var(--color-text)]'
+                : 'text-[var(--color-muted)] hover:bg-[var(--color-control-hover)] hover:text-[var(--color-text)]'
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />

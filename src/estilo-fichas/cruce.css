@@ -1,0 +1,54 @@
+/* Paso entre el login y la app (lib/cruce.ts pone data-cruce en <html> mientras dura).
+   Ordenador: la lámina azul se estrecha hasta ser la barra lateral, el logotipo viaja a su sitio y la pantalla nueva entra detrás.
+   Móvil: no hay barra lateral; la lámina sube como un telón. Cerrar sesión es el mismo camino al revés. */
+html[data-cruce] {
+  --cruce: .9s;
+  --curva: cubic-bezier(.5, 0, .1, 1);
+  :is(.lamina, .barra-lateral) { view-transition-name: lamina; }
+  .acceso { view-transition-name: acceso; }
+
+  &::view-transition { background: var(--papel); }
+  &::view-transition-group(*) { animation-duration: var(--cruce); animation-timing-function: var(--curva); }
+  &::view-transition-image-pair(*) { isolation: auto; }
+  &::view-transition-old(*), &::view-transition-new(*) { mix-blend-mode: normal; }
+
+  /* La lámina cambia de ancho y recorta; lo que lleva dentro no se estira */
+  &::view-transition-group(lamina) { overflow: clip; background: var(--azul-oscuro); }
+  &::view-transition-old(lamina), &::view-transition-new(lamina) { width: auto; height: auto; }
+  &::view-transition-old(lamina) { z-index: 1; animation: cruce-sale .35s ease-out both; } /* encima: la lámina que llega es opaca */
+  &::view-transition-new(lamina) { animation: none; }
+
+  /* Formulario y pantalla: uno se retira rápido, el otro entra cuando ya hay sitio.
+     La pantalla trae su propia entrada (.pantalla-*, hasta 240 ms): acaba sin verse en estos .25s de espera. No anularla aquí:
+     al quitar data-cruce volvería a empezar y el contenido parpadearía */
+  &::view-transition-old(acceso), &::view-transition-old(root) { animation: cruce-sale .25s ease-out both; }
+  &::view-transition-new(acceso), &::view-transition-new(root) { animation: cruce-entra .55s cubic-bezier(.2, 0, 0, 1) .25s both; }
+}
+html[data-cruce='login'] { --desde: -32px; }
+@keyframes cruce-sale { to { opacity: 0; } }
+@keyframes cruce-entra { from { opacity: 0; transform: translateX(var(--desde, 32px)); } }
+
+@media (min-width: 640px) {
+  html[data-cruce] {
+    :is(.lamina .logo, .barra-lateral .marca) { view-transition-name: logo; }
+    /* a la altura del grupo y recortado: con la barra contraída, del logotipo queda la D */
+    &::view-transition-group(logo) { overflow: clip; }
+    &::view-transition-old(logo), &::view-transition-new(logo) { width: auto; height: 100%; }
+  }
+  /* Solo en lo que llega: lo que se va tiene que salir en la foto tal como estaba.
+     Los nombres de la barra entran de arriba abajo, con los mismos turnos que al abrirla */
+  html[data-cruce='app'] .barra-lateral {
+    :is(.titulo, .seccion, .pie) { animation: cruce-sale .4s ease-out calc(.35s + (var(--bloque, 0) + var(--turno, 0)) * .03s) reverse backwards; }
+    .pie { --turno: 5; }
+    .seccion[aria-current]::before { animation-delay: .6s; }
+  }
+  html[data-cruce='login'] .lamina h1 span { animation: cruce-sale .5s ease-out .35s reverse backwards; }
+}
+@media (max-width: 639px) {
+  html[data-cruce] { --desde: 0px;
+    &::view-transition-old(lamina) { animation: cruce-telon var(--cruce) var(--curva) both; }
+    &::view-transition-new(lamina) { animation: cruce-telon var(--cruce) var(--curva) reverse both; }
+    &::view-transition-group(lamina) { background: none; overflow: visible; }
+  }
+}
+@keyframes cruce-telon { to { transform: translateY(-100%); } }

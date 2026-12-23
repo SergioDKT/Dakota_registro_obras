@@ -22,7 +22,7 @@ export function Pagination({ page, totalItems, pageSize, pageSizeOptions, onPage
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-5 pb-20 sm:pb-2">
       <div className="flex items-center gap-2 text-[13px] text-[var(--color-muted)]">
         <span>{from}–{to} de {totalItems}</span>
-        <Select
+        {pageSizeOptions.length > 1 && <Select
           value={String(pageSize)}
           onChange={e => onPageSizeChange(Number(e.target.value))}
           aria-label="Elementos por página"
@@ -31,7 +31,7 @@ export function Pagination({ page, totalItems, pageSize, pageSizeOptions, onPage
           {pageSizeOptions.map(n => (
             <option key={n} value={n}>{n} por página</option>
           ))}
-        </Select>
+        </Select>}
       </div>
 
       {totalPages > 1 && (
@@ -42,9 +42,9 @@ export function Pagination({ page, totalItems, pageSize, pageSizeOptions, onPage
             disabled={page <= 1}
             aria-label="Página anterior"
             className={cn(
-              'inline-flex items-center justify-center h-8 w-8 rounded-[var(--radius-md)]',
-              'border border-[var(--color-border)] text-[var(--color-text)]',
-              'hover:bg-[var(--color-bg)] disabled:opacity-40 disabled:pointer-events-none',
+              'inline-flex items-center justify-center h-7 w-7 rounded-[var(--radius-md)]',
+              'bg-white shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)] text-[var(--color-text)]',
+              'hover:bg-[var(--color-control-hover)] disabled:opacity-40 disabled:pointer-events-none',
               'transition-colors duration-150'
             )}
           >
@@ -59,9 +59,9 @@ export function Pagination({ page, totalItems, pageSize, pageSizeOptions, onPage
             disabled={page >= totalPages}
             aria-label="Página siguiente"
             className={cn(
-              'inline-flex items-center justify-center h-8 w-8 rounded-[var(--radius-md)]',
-              'border border-[var(--color-border)] text-[var(--color-text)]',
-              'hover:bg-[var(--color-bg)] disabled:opacity-40 disabled:pointer-events-none',
+              'inline-flex items-center justify-center h-7 w-7 rounded-[var(--radius-md)]',
+              'bg-white shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)] text-[var(--color-text)]',
+              'hover:bg-[var(--color-control-hover)] disabled:opacity-40 disabled:pointer-events-none',
               'transition-colors duration-150'
             )}
           >

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search, Check, X } from 'lucide-react'
 import { cn, normalizeStr } from '../../lib/utils'
 import { usePopoverPosition } from '../../hooks/usePopoverPosition'
+import { CabeceraHoja } from './CabeceraDialogo'
 import { Input } from './Input'
 
 export interface MultiSelectOption {
@@ -95,10 +96,10 @@ export function MultiSelectFilter({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'flex items-center gap-2 h-7 rounded-[var(--radius-md)] px-2 text-[13px] font-medium transition-colors',
           selected.size > 0
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <span className="truncate max-w-[180px]">{label}</span>
@@ -108,11 +109,12 @@ export function MultiSelectFilter({
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: PANEL_WIDTH }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)]"
         >
+          <CabeceraHoja titulo={titulo} onClose={close} />
           <div className="p-2 border-b border-[var(--color-border)]">
             <Input
-              autoFocus
+              autoFocus={!window.matchMedia('(pointer: coarse)').matches} // en táctil taparía la lista con el teclado
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
@@ -125,7 +127,7 @@ export function MultiSelectFilter({
               contenedor) para que aparecer/desaparecer no desplace la lista de
               opciones ni mueva las líneas divisorias que la rodean. */}
           <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--color-border)]">
-            <span className="text-[12px] font-medium text-[var(--color-muted)]">{titulo}</span>
+            <span className="text-[12px] font-medium text-[var(--color-muted)]"><span className="max-sm:hidden">{titulo}</span><span className="sm:hidden">{selected.size} de {options.length}</span></span>
             <button
               type="button"
               onClick={() => onChange(new Set())}
@@ -140,7 +142,7 @@ export function MultiSelectFilter({
             </button>
           </div>
 
-          <div className="max-h-64 overflow-y-auto py-1" role="listbox" aria-multiselectable="true">
+          <div className="max-h-64 overflow-y-auto p-1" role="listbox" aria-multiselectable="true">
             {filtrados.length === 0 ? (
               <p className="px-3 py-3 text-[13px] text-[var(--color-muted)]">Sin resultados.</p>
             ) : (
@@ -153,7 +155,7 @@ export function MultiSelectFilter({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => toggle(o.id)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2 min-h-8 py-1.5 rounded-[var(--radius-md)] text-left hover:bg-[var(--color-control-hover)] transition-colors"
                   >
                     <span
                       className={cn(
@@ -161,7 +163,7 @@ export function MultiSelectFilter({
                         isSelected ? 'border-[var(--color-primary)] bg-[var(--color-primary)]' : 'border-[var(--color-border-strong)]'
                       )}
                     >
-                      {isSelected && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
+                      <Check className={cn('h-3 w-3 text-white', !isSelected && 'opacity-0')} strokeWidth={3} />
                     </span>
                     {o.color && <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: o.color }} />}
                     <span className="flex-1 min-w-0">

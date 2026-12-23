@@ -1,0 +1,148 @@
+/* Móvil: todo lo de aquí vive por debajo de 640 px (el `sm` de la app); el escritorio no lo ve.
+   Letra un punto mayor, controles de 44 px, ventanas y desplegables como hojas que suben desde abajo, y las tablas
+   convertidas en listas: el nombre arriba y sus columnas debajo, con `data-rotulo` cuando el dato no se explica solo. */
+
+@media (max-width: 639px) {
+  html[data-estilo='fichas'] {
+    --control: 44px;
+    --fs-body: 15px;
+    --t-apartado: 500 20px/24px var(--serif);
+    --t-ui: 400 15px/20px var(--sans);
+    --t-ui-fuerte: 600 15px/20px var(--sans);
+    --t-cuerpo: 400 15px/21px var(--sans);
+    --t-meta: 400 13px/18px var(--sans);
+    --t-micro: 600 12px/16px var(--sans);
+
+    /* ---------- Letra ---------- */
+    body { line-height: 20px; }
+    .text-\[14px\] { font-size: 16px; }
+    .text-\[13px\] { font-size: 15px; }
+    .text-\[12px\] { font-size: 13px; }
+    .text-\[11px\]:not(nav a) { font-size: 12px; }
+    .leading-\[18px\] { line-height: 20px; }
+    /* Safari en iPhone hace zoom al enfocar un campo con letra menor de 16 px */
+    input, select, textarea { font-size: 16px; }
+
+    #contenido::-webkit-scrollbar { display: none; }
+
+    /* ---------- Controles: 44 px para el dedo ---------- */
+    :is(button, a):is(.h-7, .h-8, .h-9):not(.w-7, .w-8), input:not([type='checkbox'], [type='radio'], [type='file']), select { height: var(--control); }
+    :is(button, a):is(.h-7.w-7, .h-8.w-8), button.absolute.h-6.w-6 { width: var(--control); height: var(--control); }
+    button.bg-white.w-full, div:has(> input[role='combobox']) { height: var(--control); }
+    [role='option'], [role='menuitem'], [role='tab'] { min-height: var(--control); }
+    [aria-roledescription='sortable'] { padding: 12px 8px; }
+    [role='switch'] { position: relative; &::after { content: ''; position: absolute; inset: -14px; } }
+    [role='group'][class*='bg-[#F5F5F5]'] > button { height: 40px; flex: auto; justify-content: center; padding: 0 6px; white-space: nowrap; }
+    [role='group']:is([aria-label='Periodo'], [aria-label='Estado'], [aria-label='Tipo de mapa']) { display: flex; flex-wrap: nowrap; width: 100%; }
+    /* Seis opciones en una línea: en móviles estrechos la letra cede un poco */
+    [role='group'][aria-label='Periodo'] > button { font-size: min(15px, 4vw); padding: 0 4px; }
+    [role='group'][aria-label='Paginación'] { justify-content: space-between; }
+    /* Filtrar y Ordenar se reparten el ancho */
+    .barra-tabla > div { flex: auto; > button { width: 100%; justify-content: center; padding: 0 4px; font-size: 14px; } }
+
+    /* recorrido: la pastilla cede un poco para caber en su tercio */
+    ol.recorrido > li > span > .rounded-full { padding: 0 min(7px, 1.6vw); font-size: min(12px, 3.4vw); }
+
+    /* ---------- Tablas → listas ---------- */
+    .overflow-x-auto:has(> table) { overflow: visible; }
+    table, tbody { display: block; min-width: 0; }
+    thead { display: none; }
+    tbody tr {
+      position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 -16px; padding: 12px 16px;
+      > :is(td, th) { display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; padding: 0; }
+      > :is(td, th):first-child { display: block; flex: 0 0 100%; }
+      > td:first-child p:first-child { font-weight: 600; }
+      > td:not(:first-child), > td:not(:first-child) span { font-size: 14px; }
+      > :is(td:empty, [data-vacio], .max-sm\:hidden) { display: none; }
+      > td[data-rotulo]::before { content: attr(data-rotulo); font: var(--t-meta); color: var(--tenue); }
+      [class*='animate-pulse'] { max-width: 100%; }
+    }
+    /* la fila entera abre la ficha: flecha a la derecha */
+    tbody tr[role='link'] { padding-right: 40px;
+      &::after { content: ''; position: absolute; right: 18px; top: calc(50% - 4px); width: 8px; height: 8px; border: solid var(--tenue); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+    }
+    /* la acción de la fila, arriba a la derecha */
+    tbody tr > td:last-child:has(> button) { position: absolute; top: 8px; right: 8px; }
+    tbody tr:has(> td:last-child > button) > td:first-child { padding-right: 88px; }
+    /* cifras: dos columnas, con el rótulo encima */
+    .tabla-cifras tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px;
+      > td { flex-direction: column; align-items: flex-start; gap: 2px; }
+      > :first-child { grid-column: 1 / -1; }
+    }
+    .tabla-cifras tr:has(> th) > td { display: none; } /* los totales de la zona ya están en su tarjeta */
+
+    /* Listado de obras: nombre, lugar y, un punto por debajo, quién, cuándo y cómo va */
+    .fila-pie { --t-ui: var(--t-meta); font: var(--t-meta); .inline-flex { vertical-align: top; } }
+
+    /* ---------- Ventanas: hoja desde abajo ---------- */
+    .modal-open, .modal-close { align-items: flex-end; padding: 0; animation: none; }
+    .modal-open > * { animation: m-hoja var(--medio) var(--ease) backwards; }
+    .modal-close > * { animation: m-hoja-fuera var(--rapido) var(--salida) forwards; }
+    [role='dialog'] { max-width: none; max-height: calc(100dvh - 40px); }
+    :is([role='dialog'], .z-20.bg-white[style*='position: fixed']) .px-5 { padding-left: 16px; padding-right: 16px; }
+    [role='dialog'] > .shrink-0.border-t { flex-wrap: wrap; padding-bottom: max(12px, env(safe-area-inset-bottom));
+      > button { flex: 1; }
+      > p { flex: 0 0 100%; }
+    }
+    /* ajustes: las secciones, arriba en vez de al lado */
+    [role='dialog'] :has(> nav[aria-label='Secciones de ajustes']) { flex-direction: column;
+      > nav { display: flex; width: 100%; border-right: 0; border-bottom: var(--grosor) solid var(--linea); }
+    }
+
+    /* ---------- Desplegables: hoja desde abajo, con el resto atenuado ---------- */
+    .z-20.bg-white[style*='position: fixed'] {
+      inset: auto 0 0 !important; width: 100% !important; z-index: 60; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain;
+      padding-bottom: max(8px, env(safe-area-inset-bottom)); pointer-events: auto; cursor: auto;
+      box-shadow: 0 0 0 100vmax var(--color-scrim);
+      /* sube, baja y se titula como una ventana (la bajada, en movimiento.ts) */
+      transition: transform var(--medio) var(--ease), box-shadow var(--medio) linear;
+      @starting-style { opacity: 1; transform: translateY(100%); box-shadow: 0 0 0 100vmax transparent; }
+      h2 { font: var(--t-apartado); letter-spacing: var(--tracking-serif); }
+      /* y con su mismo margen, 16 px */
+      > .p-3 { padding: 16px; > p { padding-inline: 0; } }
+      > .p-2 { padding: 8px 16px; }
+      :is(p, div, .w-full).px-3 { padding-inline: 16px; }
+      [role='option'].px-2 { padding-inline: 12px; }
+      /* con buscador: alta, para que se vean resultados por encima del teclado */
+      &:has(> .max-h-64) { display: flex; flex-direction: column; height: 80dvh; > .max-h-64 { flex: 1; max-height: none; } }
+    }
+    /* tocar fuera solo cierra: no pulsa lo que hay debajo. cursor: pointer, porque Safari en iPhone no avisa del toque sin él */
+    &:has(.z-20.bg-white[style*='position: fixed']) {
+      :is(#contenido, header, nav[aria-label='Navegación móvil'], .bg-black\/10) { pointer-events: none; }
+      :is(body, #root, #root > div, [role='dialog']) { cursor: pointer; }
+    }
+    :is([role='dialog'], .z-20.bg-white[style*='position: fixed']):has(.z-20.bg-white[style*='position: fixed']) > * { pointer-events: none; }
+
+    /* ---------- Teclado abierto (teclado.ts): todo cabe en lo que queda a la vista ---------- */
+    &[data-teclado] {
+      nav[aria-label='Navegación móvil'], button.fixed.rounded-full { display: none; }
+      /* sitio para que el campo pueda subir arriba aunque haya pocos resultados */
+      #contenido { scroll-padding: 12px 0 calc(var(--teclado) + 16px); > div { padding-bottom: 70vh; } }
+      input[role='combobox'] { scroll-margin-top: 40px; } /* con su etiqueta */
+      .modal-open, .modal-close { padding-bottom: var(--teclado); }
+      [role='dialog'] { max-height: calc(var(--visible) - 12px); }
+      [role='dialog'] > .shrink-0.border-t { padding-bottom: 12px; }
+      [role='dialog'] > .overflow-visible { min-height: 0; overflow-y: auto; }
+      [role='dialog'] > :is(.overflow-visible, .overflow-y-auto) { scroll-padding-bottom: 12px; }
+      .z-20.bg-white[style*='position: fixed'] { bottom: var(--teclado) !important; max-height: calc(var(--visible) - 12px); padding-bottom: 0;
+        &:has(> .max-h-64) { height: calc(var(--visible) - 12px); }
+      }
+    }
+
+    /* ---------- Lo que en escritorio sale al apuntar, siempre a la vista ---------- */
+    button.opacity-0[aria-label='Borrar visita'] { opacity: 1; width: var(--control); height: var(--control); margin: -12px -12px -12px 0; }
+
+    /* ---------- Recorrido: el filete ya dice el estado; sin icono, los nombres caben en una línea ---------- */
+    ol.recorrido > li > span > span[aria-hidden] { display: none; }
+
+    /* ---------- Filas de filtros: una tira que se desliza, en vez de varios renglones ---------- */
+    .tira { flex-wrap: nowrap; margin-inline: -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none;
+      > * { flex: none; }
+      > button { height: 40px; }
+      > .invisible { display: none; }
+    }
+  }
+
+  @keyframes m-hoja { from { transform: translateY(100%); } }
+  @keyframes m-hoja-fuera { to { transform: translateY(100%); } }
+}

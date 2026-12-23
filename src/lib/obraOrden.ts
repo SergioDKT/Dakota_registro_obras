@@ -4,10 +4,10 @@ import type { ObraConRelaciones } from './obraTableColumns'
 
 export type CampoOrdenId = 'nombre' | 'provincia' | 'comercial' | 'fecha_visita' | 'fecha_registro' | 'estado'
 
-interface CampoOrdenDef {
+export interface CampoOrdenDef<T = ObraConRelaciones> {
   label: string
-  /** Valor comparable del campo para esta obra; null se trata como "sin dato" y va siempre al final */
-  valor: (obra: ObraConRelaciones) => string | number | null
+  /** Valor comparable del campo para esta fila; null se trata como "sin dato" y va siempre al final */
+  valor: (fila: T) => string | number | null
 }
 
 // Jerarquía de negocio (no alfabética): proyecto -> ejecución -> pausada -> finalizada
@@ -54,7 +54,7 @@ export const CAMPOS_ORDEN: Record<CampoOrdenId, CampoOrdenDef> = {
     valor: obra => claveDiaLocal(obra.creado_en),
   },
   estado: {
-    label: 'Estado',
+    label: 'Fase de la obra',
     valor: obra => (obra.estado_obra ? ESTADO_RANGO[obra.estado_obra as EstadoObra] ?? null : null),
   },
 }
@@ -72,9 +72,9 @@ function compararValores(a: string | number | null, b: string | number | null): 
 }
 
 /** Comparador multi-clave: aplica los criterios en orden de prioridad, con los nulos siempre al final */
-export function compararObras(a: ObraConRelaciones, b: ObraConRelaciones, criterios: CriterioOrden[]): number {
+export function compararPor<T>(a: T, b: T, criterios: CriterioOrden[], campos: Record<string, CampoOrdenDef<T>>): number {
   for (const { campo, direccion } of criterios) {
-    const def = CAMPOS_ORDEN[campo as CampoOrdenId]
+    const def = campos[campo]
     if (!def) continue
     const va = def.valor(a)
     const vb = def.valor(b)
@@ -84,8 +84,10 @@ export function compararObras(a: ObraConRelaciones, b: ObraConRelaciones, criter
   }
   return 0
 }
+export const compararObras = (a: ObraConRelaciones, b: ObraConRelaciones, criterios: CriterioOrden[]) => compararPor(a, b, criterios, CAMPOS_ORDEN)
 
 /** Descarta criterios con campos desconocidos (p. ej. uno eliminado en el futuro) */
-export function sanitizarOrdenObras(criterios: CriterioOrden[] | undefined | null): CriterioOrden[] {
-  return (criterios ?? []).filter(c => c.campo in CAMPOS_ORDEN && (c.direccion === 'asc' || c.direccion === 'desc'))
+export function sanitizarOrden(criterios: CriterioOrden[] | undefined | null, campos: Record<string, unknown>): CriterioOrden[] {
+  return (Array.isArray(criterios) ? criterios : []).filter(c => typeof c?.campo === 'string' && c.campo in campos && (c.direccion === 'asc' || c.direccion === 'desc'))
 }
+export const sanitizarOrdenObras = (criterios: CriterioOrden[] | undefined | null) => sanitizarOrden(criterios, CAMPOS_ORDEN)

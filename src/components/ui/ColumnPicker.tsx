@@ -2,27 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import { Columns3 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { COLUMNAS_OBRA, type ColumnaObraId } from '../../lib/obraTableColumns'
-import { SortableChecklist } from './SortableChecklist'
+import { SortableChecklist } from './SortableChecklistLazy'
 import { usePopoverPosition } from '../../hooks/usePopoverPosition'
 
-interface ColumnPickerProps {
-  columnas: ColumnaObraId[]
-  onChange: (next: ColumnaObraId[]) => void
+interface ColumnPickerProps<Id extends string> {
+  columnas: Id[]
+  onChange: (next: Id[]) => void
   disabled?: boolean
+  /** Columnas de otra tabla (por defecto, las de obras) */
+  labels?: Record<Id, string>
 }
 
-const LABELS = Object.fromEntries(
+const LABELS_OBRAS = Object.fromEntries(
   Object.entries(COLUMNAS_OBRA).map(([id, def]) => [id, def.label])
 ) as Record<ColumnaObraId, string>
 
 // Todas las columnas definidas, no solo las del orden por defecto — así una columna nueva
 // (p. ej. Promotora/Constructora) aparece en "Columnas ocultas" sin tocar este componente.
-const TODOS_LOS_IDS = Object.keys(COLUMNAS_OBRA) as ColumnaObraId[]
-
 const PANEL_WIDTH = 256 // w-64
 
 /** Selector y reordenador (por arrastre) de columnas visibles para la tabla de obras. */
-export function ColumnPicker({ columnas, onChange, disabled }: ColumnPickerProps) {
+export function ColumnPicker<Id extends string = ColumnaObraId>({ columnas, onChange, disabled, labels = LABELS_OBRAS as Record<Id, string> }: ColumnPickerProps<Id>) {
+  const todos = Object.keys(labels) as Id[]
   const [openState, setOpen] = useState(false)
   // Derivado en vez de sincronizado por efecto: si se deshabilita estando abierto, se cierra sin un useEffect de por medio.
   const open = openState && !disabled
@@ -54,26 +55,26 @@ export function ColumnPicker({ columnas, onChange, disabled }: ColumnPickerProps
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'flex items-center gap-1.5 h-7 rounded-[var(--radius-md)] px-2 text-[13px] font-medium transition-colors',
           'disabled:opacity-40 disabled:pointer-events-none',
           open
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <Columns3 className="h-4 w-4" />
-        <span className="hidden sm:inline">Columnas</span>
+        <span>Columnas</span>
       </button>
 
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: PANEL_WIDTH }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)]"
         >
           <SortableChecklist
             activeIds={columnas}
-            allIds={TODOS_LOS_IDS}
-            labels={LABELS}
+            allIds={todos}
+            labels={labels}
             onChange={onChange}
             activeTitle="Columnas visibles"
             inactiveTitle="Columnas ocultas"

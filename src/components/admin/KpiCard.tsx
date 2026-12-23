@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowUp, ArrowDown, Minus, type LucideIcon } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { Card, CardBody } from '../ui/Card'
 import type { DeltaAbs, DeltaPct } from '../../lib/delta'
 
 export function DeltaBadge({ delta }: { delta: DeltaPct | DeltaAbs | undefined }) {
@@ -45,18 +44,15 @@ interface KpiCardProps {
  * comparar — ver `src/lib/delta.ts`).
  */
 export function KpiCard({ label, valor, delta, icon: Icon }: KpiCardProps) {
+  // Prototipo Palermo: estadística sin tarjeta — etiqueta, cifra a 24 px y delta debajo
   return (
-    <Card>
-      <CardBody>
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="text-[12px] font-medium text-[var(--color-muted)] uppercase tracking-wide">{label}</span>
-          {Icon && <Icon className="h-4 w-4 text-[var(--color-muted)]" />}
-        </div>
-        <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-[var(--fs-h1)] font-semibold text-[var(--color-text)]">{valor}</span>
-          <DeltaBadge delta={delta} />
-        </div>
-      </CardBody>
-    </Card>
+    <div className="flex flex-col gap-0.5 min-w-0">
+      <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-muted)]">
+        {Icon && <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />}
+        {label}
+      </span>
+      <span className="text-[24px] leading-8 tracking-[-0.25px] text-[var(--color-text)] tabular-nums [overflow-wrap:anywhere]">{valor}</span>
+      <span className="h-4 flex items-center"><DeltaBadge delta={delta} /></span>
+    </div>
   )
 }

@@ -9,10 +9,14 @@ export interface AuthState {
   provincias: Provincia[]
   loading: boolean
   unauthorized: boolean
+  /** La cuenta es correcta, pero no se pudo leer su perfil (red, servidor): se puede reintentar */
+  errorPerfil?: boolean
 }
 
 export interface AuthContextType extends AuthState {
   signOut: () => Promise<void>
+  /** Prototipo en Neon: inicia sesión y carga el perfil sin esperar al aviso del adaptador. */
+  iniciarSesion: (email: string, password: string) => Promise<{ error: { message: string } | null }>
   isAdmin: boolean
   actualizarPreferencias: (prefs: Preferencias) => Promise<void>
 }

@@ -2,35 +2,36 @@ import { useEffect, useRef, useState } from 'react'
 import { Filter, Plus, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import type { FiltroCondicion, FiltroObras } from '../../types/database'
-import type { ObraConRelaciones } from '../../lib/obraTableColumns'
 import {
-  CAMPOS_FILTRO,
-  CAMPOS_FILTRO_LISTA,
   OPERADORES_POR_TIPO,
   OPERADOR_LABEL,
   operadorRequiereValor,
   contarCondicionesActivas,
-  nuevaCondicion,
   condicionParaCampo,
-  type CampoFiltroId,
+  type CampoFiltroDef,
+  type CatalogoFiltro,
 } from '../../lib/obraFiltros'
-import { usePopoverPosition } from '../../hooks/usePopoverPosition'
+import { bordeContenido, usePopoverPosition } from '../../hooks/usePopoverPosition'
+import { CabeceraHoja } from './CabeceraDialogo'
 import { Select } from './Select'
 import { Input } from './Input'
 import { MultiSelectFilter } from './MultiSelectFilter'
 import { SearchableSelect } from './SearchableSelect'
 import { Button } from './Button'
 
-/** Campos con buscador en su valor de selección única (muchas opciones potenciales) */
-const CAMPOS_CON_BUSCADOR = new Set<CampoFiltroId>(['comercial', 'provincia'])
-
 /** Tipografía y padding compactos para que campo+operador+valor quepan en una sola fila */
 const CAMPO_COMPACTO = 'text-[12px] px-2.5 py-1.5'
 
-interface FilterPickerProps {
+interface FilterPickerProps<T> {
   filtro: FiltroObras
   onChange: (next: FiltroObras) => void
-  obras: ObraConRelaciones[]
+  /** Filas cargadas (de ahí salen las opciones de los campos de selección) */
+  filas: T[]
+  campos: CatalogoFiltro<T>
+  /** Orden de los campos en el desplegable */
+  lista: string[]
+  /** Texto sin condiciones, p. ej. «se muestran todas las obras» */
+  textoTodas?: string
 }
 
 /**
@@ -39,11 +40,11 @@ interface FilterPickerProps {
  * popover que `SortPicker`/`MultiSelectFilter` (botón + `usePopoverPosition`,
  * click-fuera/Escape). Todo se aplica en vivo, sin botón "Aplicar".
  */
-export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
+export function FilterPicker<T>({ filtro, onChange, filas, campos, lista, textoTodas = 'se muestran todas las obras' }: FilterPickerProps<T>) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const panelWidth = Math.min(760, window.innerWidth - 16)
+  const panelWidth = Math.min(760, window.innerWidth - bordeContenido() - 16)
   const posicion = usePopoverPosition(buttonRef, open, panelWidth)
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
   }
 
   const anadirCondicion = () => {
-    onChange({ ...filtro, condiciones: [...filtro.condiciones, nuevaCondicion()] })
+    onChange({ ...filtro, condiciones: [...filtro.condiciones, condicionParaCampo(lista[0], campos)] })
   }
 
   const quitarTodos = () => onChange({ ...filtro, condiciones: [] })
@@ -85,24 +86,25 @@ export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
         aria-haspopup="dialog"
         aria-expanded={open}
         className={cn(
-          'flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-[13px] font-medium transition-colors',
+          'flex items-center gap-1.5 h-7 rounded-[var(--radius-md)] px-2 text-[13px] font-medium transition-colors',
           open || activas > 0
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <Filter className="h-4 w-4" />
-        <span className="hidden sm:inline">Filtrar{activas > 0 ? ` (${activas})` : ''}</span>
+        <span>Filtrar{activas > 0 ? ` (${activas})` : ''}</span>
       </button>
 
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: panelWidth }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)] max-h-[70vh] overflow-y-auto overflow-x-hidden"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)] max-h-[70vh] overflow-y-auto overflow-x-hidden"
         >
+          <CabeceraHoja titulo="Filtrar" onClose={() => setOpen(false)} />
           <div className="p-3 flex flex-col gap-2">
             {filtro.condiciones.length === 0 ? (
-              <p className="px-1 py-2 text-[13px] text-[var(--color-muted)]">Sin filtros — se muestran todas las obras.</p>
+              <p className="px-1 py-2 text-[13px] text-[var(--color-muted)]">Sin filtros — {textoTodas}.</p>
             ) : (
               filtro.condiciones.map((condicion, index) => (
                 <FilaCondicion
@@ -110,7 +112,9 @@ export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
                   condicion={condicion}
                   index={index}
                   conector={filtro.conector}
-                  obras={obras}
+                  filas={filas}
+                  campos={campos}
+                  lista={lista}
                   onChangeConector={next => onChange({ ...filtro, conector: next })}
                   onChange={next => actualizarCondicion(index, next)}
                   onQuitar={() => quitarCondicion(index)}
@@ -136,19 +140,21 @@ export function FilterPicker({ filtro, onChange, obras }: FilterPickerProps) {
   )
 }
 
-interface FilaCondicionProps {
+interface FilaCondicionProps<T> {
   condicion: FiltroCondicion
   index: number
   conector: 'y' | 'o'
-  obras: ObraConRelaciones[]
+  filas: T[]
+  campos: CatalogoFiltro<T>
+  lista: string[]
   onChangeConector: (next: 'y' | 'o') => void
   onChange: (next: FiltroCondicion) => void
   onQuitar: () => void
 }
 
-function FilaCondicion({ condicion, index, conector, obras, onChangeConector, onChange, onQuitar }: FilaCondicionProps) {
-  const campoId = condicion.campo as CampoFiltroId
-  const def = CAMPOS_FILTRO[campoId]
+function FilaCondicion<T>({ condicion, index, conector, filas, campos, lista, onChangeConector, onChange, onQuitar }: FilaCondicionProps<T>) {
+  const campoId = condicion.campo
+  const def = campos[campoId]
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -160,7 +166,7 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
             value={conector}
             onChange={e => onChangeConector(e.target.value as 'y' | 'o')}
             aria-label="Conector entre condiciones"
-            className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-1 py-1 text-[12px] text-[var(--color-text)]"
+            className="w-full rounded-[var(--radius-sm)] shadow-[var(--shadow-low)] bg-white px-1 py-1 text-[12px] text-[var(--color-text)]"
           >
             <option value="y">y</option>
             <option value="o">o</option>
@@ -170,20 +176,20 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
         )}
       </div>
 
-      <div className="w-[150px] shrink-0">
+      <div className="flex-1 min-w-[150px] sm:flex-none sm:w-[150px]">
         <Select
           aria-label="Campo"
           value={campoId}
-          onChange={e => onChange(condicionParaCampo(e.target.value as CampoFiltroId))}
+          onChange={e => onChange(condicionParaCampo(e.target.value, campos))}
           className={CAMPO_COMPACTO}
         >
-          {CAMPOS_FILTRO_LISTA.map(id => (
-            <option key={id} value={id}>{CAMPOS_FILTRO[id].label}</option>
+          {lista.map(id => (
+            <option key={id} value={id}>{campos[id].label}</option>
           ))}
         </Select>
       </div>
 
-      <div className="w-[135px] shrink-0">
+      <div className="flex-1 min-w-[135px] max-sm:order-2 sm:flex-none sm:w-[135px]">
         <Select
           aria-label="Operador"
           value={condicion.operador}
@@ -199,8 +205,8 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
       </div>
 
       {operadorRequiereValor(condicion.operador) && (
-        <div className="flex-1 min-w-[150px]">
-          <ControlValor def={def} condicion={condicion} obras={obras} onChange={onChange} />
+        <div className="flex-1 min-w-[150px] max-sm:order-3">
+          <ControlValor def={def} condicion={condicion} filas={filas} onChange={onChange} />
         </div>
       )}
 
@@ -208,7 +214,7 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
         type="button"
         onClick={onQuitar}
         aria-label="Quitar condición"
-        className="shrink-0 flex items-center justify-center h-8 w-8 rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-bg)] hover:text-[var(--color-error)] transition-colors"
+        className="max-sm:order-1 shrink-0 flex items-center justify-center h-8 w-8 rounded-[var(--radius-sm)] text-[var(--color-muted)] hover:bg-[var(--color-control-hover)] hover:text-[var(--color-error)] transition-colors"
       >
         <X className="h-4 w-4" />
       </button>
@@ -216,15 +222,15 @@ function FilaCondicion({ condicion, index, conector, obras, onChangeConector, on
   )
 }
 
-function ControlValor({
+function ControlValor<T>({
   def,
   condicion,
-  obras,
+  filas,
   onChange,
 }: {
-  def: (typeof CAMPOS_FILTRO)[CampoFiltroId]
+  def: CampoFiltroDef<T>
   condicion: FiltroCondicion
-  obras: ObraConRelaciones[]
+  filas: T[]
   onChange: (next: FiltroCondicion) => void
 }) {
   if (def.tipo === 'texto') {
@@ -239,7 +245,7 @@ function ControlValor({
   }
 
   if (def.tipo === 'seleccion') {
-    const opciones = def.opciones?.(obras) ?? []
+    const opciones = def.opciones?.(filas) ?? []
     if (condicion.operador === 'es_cualquiera') {
       const seleccionadas = new Set(Array.isArray(condicion.valor) ? condicion.valor : [])
       return (
@@ -255,12 +261,13 @@ function ControlValor({
         />
       )
     }
-    if (CAMPOS_CON_BUSCADOR.has(condicion.campo as CampoFiltroId)) {
+    if (def.conBuscador) {
       return (
         <SearchableSelect
           options={opciones}
           value={typeof condicion.valor === 'string' ? condicion.valor : ''}
           onChange={next => onChange({ ...condicion, valor: next || null })}
+          titulo={def.label}
           placeholder="Elegir…"
           searchPlaceholder={`Buscar ${def.label.toLowerCase()}…`}
         />

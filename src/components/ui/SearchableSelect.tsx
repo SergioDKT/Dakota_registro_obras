@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search, Check, X } from 'lucide-react'
 import { cn, normalizeStr } from '../../lib/utils'
 import { usePopoverPosition } from '../../hooks/usePopoverPosition'
+import { CabeceraHoja } from './CabeceraDialogo'
 import { Input } from './Input'
 import type { MultiSelectOption } from './MultiSelectFilter'
 
@@ -12,6 +13,8 @@ interface SearchableSelectProps {
   /** Id de la opción elegida, o '' si no hay ninguna */
   value: string
   onChange: (next: string) => void
+  /** Qué se elige: título de la hoja en móvil */
+  titulo: string
   placeholder: string
   searchPlaceholder: string
 }
@@ -24,7 +27,7 @@ interface SearchableSelectProps {
  * (p. ej. comerciales o provincias) y buscar es más rápido que desplazarse
  * por un `<select>` nativo.
  */
-export function SearchableSelect({ options, value, onChange, placeholder, searchPlaceholder }: SearchableSelectProps) {
+export function SearchableSelect({ options, value, onChange, titulo, placeholder, searchPlaceholder }: SearchableSelectProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const ref = useRef<HTMLDivElement>(null)
@@ -69,10 +72,10 @@ export function SearchableSelect({ options, value, onChange, placeholder, search
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex w-full items-center justify-between gap-2 rounded-[var(--radius-md)] border bg-white px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+          'flex w-full items-center justify-between gap-2 h-8 rounded-[var(--radius-md)] bg-white px-2.5 text-[12px] font-medium transition-colors',
           seleccionada
-            ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-            : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)]'
+            ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] shadow-[0_0_0_1px_rgba(0,84,150,.18)]'
+            : 'bg-white text-[var(--color-text)] shadow-[var(--shadow-low)] hover:shadow-[var(--shadow-low-hover)]'
         )}
       >
         <span className="flex items-center gap-1.5 min-w-0">
@@ -85,11 +88,12 @@ export function SearchableSelect({ options, value, onChange, placeholder, search
       {open && posicion && (
         <div
           style={{ position: 'fixed', top: posicion.top, left: posicion.left, width: PANEL_WIDTH }}
-          className="z-20 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+          className="z-20 rounded-[var(--radius-lg)] bg-white shadow-[var(--shadow-md)]"
         >
+          <CabeceraHoja titulo={titulo} onClose={close} />
           <div className="p-2 border-b border-[var(--color-border)]">
             <Input
-              autoFocus
+              autoFocus={!window.matchMedia('(pointer: coarse)').matches} // en táctil taparía la lista con el teclado
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
@@ -109,7 +113,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, search
             </button>
           )}
 
-          <div className="max-h-64 overflow-y-auto py-1" role="listbox">
+          <div className="max-h-64 overflow-y-auto p-1" role="listbox">
             {filtrados.length === 0 ? (
               <p className="px-3 py-3 text-[13px] text-[var(--color-muted)]">Sin resultados.</p>
             ) : (
@@ -122,7 +126,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, search
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => elegir(o.id)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-[var(--color-bg)] transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2 min-h-8 py-1.5 rounded-[var(--radius-md)] text-left hover:bg-[var(--color-control-hover)] transition-colors"
                   >
                     <span
                       className={cn(
@@ -130,7 +134,7 @@ export function SearchableSelect({ options, value, onChange, placeholder, search
                         isSelected ? 'border-[var(--color-primary)] bg-[var(--color-primary)]' : 'border-[var(--color-border-strong)]'
                       )}
                     >
-                      {isSelected && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
+                      <Check className={cn('h-3 w-3 text-white', !isSelected && 'opacity-0')} strokeWidth={3} />
                     </span>
                     {o.color && <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: o.color }} />}
                     <span className="flex-1 min-w-0">

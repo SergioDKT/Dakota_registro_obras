@@ -2,6 +2,8 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Upload, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { subirFotoObra } from '../lib/fotos'
+import { avisar } from '../lib/avisos'
 import { useAuth } from '../hooks/useAuthContext'
 import type { ObraInsert, EstadoObra } from '../types/database'
 import { provinciaDesdeCP, comprimirFoto, parseImporte } from '../lib/utils'
@@ -12,6 +14,10 @@ import { Select } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
 import { Button } from '../components/ui/Button'
 import { Card, CardBody } from '../components/ui/Card'
+import { SelectorDirectorio } from '../components/directorio/SelectorDirectorio'
+import { useDirectorio } from '../hooks/useDirectorio'
+import { textoContacto } from '../lib/directorio'
+import type { Contacto, Empresa } from '../types/database'
 
 const ESTADO_OBRA_OPTS: { value: EstadoObra; label: string }[] = [
   { value: 'en_proyecto',  label: 'En proyecto' },
@@ -24,15 +30,17 @@ export function NuevaObraPage() {
   const navigate = useNavigate()
   const { comercial, provincias } = useAuth()
 
+  // Prototipo: promotora, constructora y jefe de obra se eligen (o crean) en el directorio
+  const { datos: directorio, recargar: recargarDirectorio } = useDirectorio()
+  const [promotora, setPromotora] = useState<Empresa | null>(null)
+  const [constructora, setConstructora] = useState<Empresa | null>(null)
+  const [jefe, setJefe] = useState<Contacto | null>(null)
+
   const [form, setForm] = useState({
     nombre_obra: '',
-    jefe_obra: '',
-    promotora: '',
-    constructora: '',
     direccion: '',
     codigo_postal: '',
     provincia_codigo: provincias[0]?.codigo ?? '',
-    contacto: '',
     productos_prescritos: '',
     plazo_ejecucion: '',
     almacen_sugerido: '',
@@ -93,21 +101,7 @@ export function NuevaObraPage() {
 
     let foto_url: string | null = null
 
-    if (foto) {
-      const path = `${comercial.id}/${Date.now()}.jpg`
-      const { error: uploadErr } = await supabase.storage
-        .from('fotos-obras')
-        .upload(path, foto, { upsert: false })
-
-      if (uploadErr) {
-        setSaveError('Error al subir la foto. Inténtalo de nuevo.')
-        setSaving(false)
-        return
-      }
-
-      const { data: urlData } = supabase.storage.from('fotos-obras').getPublicUrl(path)
-      foto_url = urlData.publicUrl
-    }
+    if (foto) foto_url = await subirFotoObra(foto, comercial.id)
 
     // Geocodificación aproximada (best-effort): si falla, se guarda sin coords
     // y el mapa situará la obra en el centroide de la provincia.
@@ -121,13 +115,17 @@ export function NuevaObraPage() {
 
     const payload: ObraInsert = {
       nombre_obra: form.nombre_obra.trim(),
-      jefe_obra: form.jefe_obra.trim() || null,
-      promotora: form.promotora.trim() || null,
-      constructora: form.constructora.trim() || null,
+      // Enlaces al directorio + su nombre y teléfono en los campos de texto (exportar, filtros, analíticas)
+      jefe_id: jefe?.id ?? null,
+      jefe_obra: jefe?.nombre ?? null,
+      promotora_id: promotora?.id ?? null,
+      promotora: promotora?.nombre ?? null,
+      constructora_id: constructora?.id ?? null,
+      constructora: constructora?.nombre ?? null,
       direccion: form.direccion.trim() || null,
       codigo_postal: form.codigo_postal.trim() || null,
       provincia_codigo: form.provincia_codigo,
-      contacto: form.contacto.trim() || null,
+      contacto: jefe ? textoContacto(jefe) : null,
       productos_prescritos: form.productos_prescritos.trim() || null,
       plazo_ejecucion: form.plazo_ejecucion.trim() || null,
       almacen_sugerido: form.almacen_sugerido.trim() || null,
@@ -145,15 +143,18 @@ export function NuevaObraPage() {
 
     if (error) {
       setSaveError('Error al guardar la obra: ' + error.message)
+      avisar('error', 'No se pudo registrar la obra', 'Tus datos siguen en el formulario.')
       setSaving(false)
       return
     }
 
     // Primera visita: un trigger sincroniza obras.fecha_visita a partir de ella.
-    if (form.fecha_visita) {
-      await supabase.from('visitas').insert({ obra_id: data.id, fecha: form.fecha_visita })
-    }
+    const { error: errVisita } = form.fecha_visita
+      ? await supabase.from('visitas').insert({ obra_id: data.id, fecha: form.fecha_visita })
+      : { error: null }
 
+    if (errVisita) avisar('error', 'Obra registrada, pero sin la visita', 'No se pudo guardar la visita. Añádela desde esta ficha.')
+    else avisar('ok', 'Obra registrada', data.nombre_obra)
     navigate(`/obras/${data.id}`)
   }
 
@@ -173,7 +174,7 @@ export function NuevaObraPage() {
       />
 
       {saveError && (
-        <div className="mb-5 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] border border-red-200 px-4 py-3 text-sm text-[var(--color-error)]">
+        <div className="mb-5 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] px-4 py-3 text-[13px] text-[var(--color-error)]">
           {saveError}
         </div>
       )}
@@ -181,8 +182,8 @@ export function NuevaObraPage() {
       <form id={formId} onSubmit={handleSubmit} noValidate>
         {/* Sección: Datos de la obra */}
         <Card className="mb-5">
-          <div className="px-5 py-3 border-b border-[var(--color-border)]">
-            <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">
+          <div className="px-4 py-3 border-b border-[var(--color-border)]">
+            <h2 className="text-[14px] font-semibold text-[var(--color-text)]">
               Datos de la obra
             </h2>
           </div>
@@ -198,30 +199,14 @@ export function NuevaObraPage() {
                 autoFocus
               />
             </div>
-            <Input
-              label="Jefe / encargado de obra"
-              value={form.jefe_obra}
-              onChange={set('jefe_obra')}
-              placeholder="Nombre del responsable"
-            />
-            <Input
-              label="Contacto"
-              value={form.contacto}
-              onChange={set('contacto')}
-              placeholder="Teléfono o email"
-            />
-            <Input
-              label="Promotora"
-              value={form.promotora}
-              onChange={set('promotora')}
-              placeholder="Empresa promotora"
-            />
-            <Input
-              label="Constructora"
-              value={form.constructora}
-              onChange={set('constructora')}
-              placeholder="Empresa constructora"
-            />
+            <SelectorDirectorio tipo="empresa" tipoEmpresa="promotora" label="Promotora" datos={directorio} onCreado={recargarDirectorio}
+              valor={promotora?.id ?? null} onChange={setPromotora} />
+            <SelectorDirectorio tipo="empresa" tipoEmpresa="constructora" label="Constructora" datos={directorio} onCreado={recargarDirectorio}
+              valor={constructora?.id ?? null} onChange={setConstructora} />
+            <div className="sm:col-span-2">
+              <SelectorDirectorio tipo="contacto" label="Jefe de obra / encargado" datos={directorio} onCreado={recargarDirectorio}
+                empresaPreferida={constructora?.id ?? null} valor={jefe?.id ?? null} onChange={setJefe} />
+            </div>
             <Input
               label="Dirección"
               value={form.direccion}
@@ -231,6 +216,7 @@ export function NuevaObraPage() {
             />
             <Input
               label="Código postal"
+              inputMode="numeric"
               value={form.codigo_postal}
               onChange={set('codigo_postal')}
               placeholder="28001"
@@ -254,8 +240,8 @@ export function NuevaObraPage() {
 
         {/* Sección: Prescripción */}
         <Card className="mb-5">
-          <div className="px-5 py-3 border-b border-[var(--color-border)]">
-            <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">
+          <div className="px-4 py-3 border-b border-[var(--color-border)]">
+            <h2 className="text-[14px] font-semibold text-[var(--color-text)]">
               Prescripción
             </h2>
           </div>
@@ -296,7 +282,7 @@ export function NuevaObraPage() {
               onChange={set('fecha_visita')}
             />
             <Select
-              label="Estado de la obra"
+              label="Fase de la obra"
               value={form.estado_obra}
               onChange={set('estado_obra')}
             >
@@ -319,8 +305,8 @@ export function NuevaObraPage() {
 
         {/* Sección: Foto */}
         <Card className="mb-6">
-          <div className="px-5 py-3 border-b border-[var(--color-border)]">
-            <h2 className="text-sm font-semibold text-[var(--color-text)] uppercase tracking-wide">
+          <div className="px-4 py-3 border-b border-[var(--color-border)]">
+            <h2 className="text-[14px] font-semibold text-[var(--color-text)]">
               Foto de la obra <span className="font-normal text-[var(--color-muted)] normal-case">(opcional)</span>
             </h2>
           </div>
@@ -344,7 +330,8 @@ export function NuevaObraPage() {
             ) : (
               <label className="flex flex-col items-center gap-2 border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] py-8 px-4 cursor-pointer hover:border-[var(--color-dakota-300)] hover:bg-[var(--color-primary-light)] transition-colors">
                 <Upload className="h-6 w-6 text-[var(--color-muted)]" />
-                <span className="text-sm text-[var(--color-text-secondary)]">
+                <span className="sm:hidden text-[13px] font-medium text-[var(--color-primary)]">Haz una foto o elige una</span>
+                <span className="max-sm:hidden text-[13px] text-[var(--color-text-secondary)]">
                   Arrastra una foto o <span className="text-[var(--color-primary)] font-medium">selecciona un archivo</span>
                 </span>
                 <span className="text-xs text-[var(--color-muted)]">JPG, PNG, WEBP · máx. 5 MB</span>
@@ -360,7 +347,7 @@ export function NuevaObraPage() {
         </Card>
 
         {/* Acciones */}
-        <div className="flex gap-3 justify-end pb-20 sm:pb-0">
+        <div className="flex gap-3 justify-end max-sm:[&>*]:flex-1">
           <Button variant="secondary" type="button" onClick={() => navigate(-1)}>
             Cancelar
           </Button>
